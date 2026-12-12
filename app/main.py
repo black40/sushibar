@@ -74,14 +74,15 @@ async def not_admin(_, __):
 def card(d: Dish):
     parts = []
     if d.has_photo:
-        parts.append(c.Image(src=f"/media/{d.id}", alt=d.name, class_name="dish-img"))
+        parts.append(c.Div(class_name="ratio ratio-4x3 mb-2", components=[
+            c.Image(src=f"/media/{d.id}", alt=d.name, class_name="object-fit-cover rounded")]))
     parts.append(c.Heading(text=d.name, level=5))
     if d.description:
         parts.append(c.Paragraph(text=d.description))
     if d.ingredients:
-        parts.append(c.Paragraph(text=f"Состав: {d.ingredients}", class_name="small text-muted"))
-    parts.append(c.Paragraph(text=f"{d.price:g} zł", class_name="price"))
-    return c.Div(components=parts, class_name="dish-card")
+        parts.append(c.Paragraph(text=f"Состав: {d.ingredients}", class_name="small text-body-secondary"))
+    parts.append(c.Paragraph(text=f"{d.price:g} zł", class_name="price fw-bold fs-5 mb-0 mt-auto"))
+    return c.Div(class_name="col", components=[c.Div(class_name="card h-100 p-3", components=parts)])
 
 
 @app.get("/api/", **UI)
@@ -91,7 +92,8 @@ def home(db: Session = Depends(get_db)):
     for cat in cats:
         shown = [d for d in cat.dishes if d.published]
         if shown:
-            body += [c.Heading(text=cat.name, level=2), c.Div(components=[card(d) for d in shown], class_name="dish-grid")]
+            body += [c.Heading(text=cat.name, level=2, class_name="mt-5 mb-3"),
+                     c.Div(components=[card(d) for d in shown], class_name="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3")]
     return page(*(body or [c.Paragraph(text="Меню скоро появится.")]))
 
 
