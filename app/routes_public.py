@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import config
+from . import config, settings
 from .cart import get_cart, save_cart
 from .db import get_db
 from .models import Category, Dish, Order, OrderItem
@@ -30,6 +30,20 @@ def cart_lines(request: Request, db: Session):
     return [(dishes[i], q) for i, q in cart.items() if i in dishes]
 
 
+def pricing(request: Request, db: Session) -> dict:
+    """Усе, що потрібно корзині й оформленню: позиції, доставка, підсумок, причина блокування."""
+    cfg = settings.load()
+    lines = cart_lines(request, db)
+    subtotal = sum(d.price * q for d, q in lines)
+    fee = settings.delivery_cost(cfg, subtotal) if lines else 0.0
+    return dict(
+        lines=lines, subtotal=subtotal, fee=fee, total=subtotal + fee, has_fee=cfg["delivery_fee"] > 0,
+        blocker=settings.order_blocker(cfg, subtotal) if lines else None,
+        free_hint=(cfg["free_from"] - subtotal) if fee > 0 and cfg["free_from"] > subtotal else 0,
+        cart_count=sum(q for _, q in lines),
+    )
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
     cats = db.scalars(select(Category).options(selectinload(Category.dishes)).order_by(Category.name)).all()
@@ -48,9 +62,7 @@ def media(dish_id: int, db: Session = Depends(get_db)):
 
 @router.get("/cart", response_class=HTMLResponse)
 def cart_page(request: Request, db: Session = Depends(get_db)):
-    lines = cart_lines(request, db)
-    total = sum(d.price * q for d, q in lines)
-    return render(request, "cart.html", lines=lines, total=total, cart_count=sum(q for _, q in lines))
+    return render(request, "cart.html", **pricing(request, db))
 
 
 @router.post("/cart/clear")
@@ -84,10 +96,10 @@ async def cart_action(dish_id: int, action: str, request: Request, db: Session =
 
 @router.get("/checkout", response_class=HTMLResponse)
 def checkout_page(request: Request, db: Session = Depends(get_db)):
-    lines = cart_lines(request, db)
-    if not lines:
+    p = pricing(request, db)
+    if not p["lines"]:
         return RedirectResponse("/cart", 303)
-    return render(request, "checkout.html", lines=lines, total=sum(d.price * q for d, q in lines), v={}, errors={})
+    return render(request, "checkout.html", **p, v={}, errors={})
 
 
 @router.post("/checkout")
@@ -96,8 +108,8 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     form = await csrf_form(request)
     if form.get("website"):  # приманка для ботів: людина це поле не бачить
         return RedirectResponse("/thanks", 303)
-    lines = cart_lines(request, db)
-    if not lines:
+    p = pricing(request, db)
+    if not p["lines"]:
         return RedirectResponse("/cart", 303)
     v = {k: str(form.get(k) or "").strip() for k in ("name", "phone", "address", "comment")}
     errors = {}
@@ -109,18 +121,21 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
         errors["address"] = "Укажите адрес доставки."
     if len(v["comment"]) > 500:
         errors["comment"] = "Комментарий не длиннее 500 символов."
-    total = sum(d.price * q for d, q in lines)
-    if errors:
-        return render(request, "checkout.html", 422, lines=lines, total=total, v=v, errors=errors)
-    order = Order(**v, total=total, items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in lines])
+    if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
+        return render(request, "checkout.html", 422, **p, v=v, errors=errors)
+    order = Order(**v, total=p["total"], delivery=p["fee"],
+                  items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in p["lines"]])
     db.add(order)
     db.commit()
-    log.info("order created id=%s total=%g positions=%d", order.id, total, len(lines))
+    log.info("order created id=%s total=%g positions=%d", order.id, p["total"], len(p["lines"]))
     save_cart(request, {})
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
-    background.add_task(notify, f"Новый заказ #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
-                                f"Итого: {total:g} zł" + (f"\nКомментарий: {v['comment']}" if v["comment"] else ""))
+    text = f"Новый заказ #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
+    if p["fee"]:
+        text += f"Доставка: {p['fee']:g} zł\n"
+    text += f"Итого: {p['total']:g} zł" + (f"\nКомментарий: {v['comment']}" if v["comment"] else "")
+    background.add_task(notify, text)
     return RedirectResponse(f"/order/{order.token}", 303)
 
 

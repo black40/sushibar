@@ -30,6 +30,7 @@
 <footer class="border-top py-4 small text-body-secondary"><div class="container d-flex flex-wrap justify-content-between gap-2">
   <span>© {{ config.SITE_NAME }}</span>
   {% if config.ADDRESS %}<span>{{ config.ADDRESS }}</span>{% endif %}
+  {% if hours_lines %}<span>{{ hours_lines|join(" · ") }}</span>{% endif %}
   {% if config.PHONE %}<a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>{% endif %}
 </div></footer>
 {% endblock %}

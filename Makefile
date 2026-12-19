@@ -5,7 +5,7 @@ export
 HOST ?= 127.0.0.1
 PORT ?= 8000
 
-.PHONY: help install check-env run prod secret backup clean
+.PHONY: help install check-env run prod secret backup optimize clean
 
 help: ## Показати список команд
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ backup: ## Зробити копію бази в backups/
 	@mkdir -p backups
 	@uv run python -c "import sqlite3, datetime as d; s = sqlite3.connect('sushi.db'); t = sqlite3.connect('backups/sushi-' + d.datetime.now().strftime('%Y%m%d-%H%M%S') + '.db'); s.backup(t); t.close(); s.close()"
 	@echo "Копію збережено в backups/"
+
+optimize: ## Стиснути вже завантажені фото (спершу make backup)
+	uv run python -m scripts.optimize_photos
 
 clean: ## Прибрати кеш Python
 	find . -name __pycache__ -not -path './.venv/*' -prune -exec rm -rf {} +

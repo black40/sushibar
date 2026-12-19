@@ -41,6 +41,7 @@ class Order(Base):
     comment: Mapped[str] = mapped_column(Text, default="")
     total: Mapped[float] = mapped_column(default=0)
     status: Mapped[str] = mapped_column(String(20), default="new")
+    delivery: Mapped[float] = mapped_column(default=0)
     token: Mapped[str] = mapped_column(String(32), unique=True, index=True,
                                        default=lambda: secrets.token_urlsafe(16))
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
@@ -53,3 +54,9 @@ class OrderItem(Base):
     dish_name: Mapped[str] = mapped_column(String(120))
     price: Mapped[float]
     qty: Mapped[int]
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")

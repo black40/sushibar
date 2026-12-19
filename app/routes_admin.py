@@ -1,4 +1,5 @@
 import hmac
+import json
 import logging
 import math
 import re
@@ -8,10 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from . import config
+from . import settings as site_settings
 from .db import get_db
+from .hours import DAYS, parse_form
+from .images import process_photo
 from .models import Category, Dish, Order
 from .security import RateLimiter, client_ip, csrf_form, require_admin, safe_next
 from .templating import render
@@ -47,10 +52,12 @@ async def read_photo(f):
     data = await f.read()
     if len(data) > MAX_PHOTO:
         raise ValueError(f"Файл «{f.filename}» більший за 5 МБ")
-    kind = sniff(data)
-    if not kind:
+    if not sniff(data):
         raise ValueError(f"Файл «{f.filename}»: дозволені лише JPEG, PNG, WebP, GIF")
-    return data, kind
+    try:
+        return await run_in_threadpool(process_photo, data)
+    except ValueError:
+        raise ValueError(f"Файл «{f.filename}»: не вдалося прочитати зображення")
 
 
 def get_category(db: Session, name: str) -> Category:
@@ -327,6 +334,54 @@ def client_page(key: str, request: Request, db: Session = Depends(get_db)):
              "first": orders[-1].created_at, "last": orders[0].created_at}
     return render(request, "admin/client.html", orders=orders, stats=stats, statuses=STATUSES,
                   names=list(dict.fromkeys(o.name for o in orders)), phone=orders[0].phone, address=orders[0].address)
+
+
+DAYS_UK = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"]
+
+
+def day_rows(source) -> list[dict]:
+    """Рядки таблиці годин: з форми (після помилки) або зі збережених налаштувань."""
+    rows = []
+    for d in range(7):
+        if hasattr(source, "getlist"):
+            rows.append({"name": DAYS_UK[d], "i": d, "closed": source.get(f"closed_{d}") == "on",
+                         "open": source.get(f"open_{d}") or "", "close": source.get(f"close_{d}") or ""})
+        else:
+            day = source.get(str(d))
+            rows.append({"name": DAYS_UK[d], "i": d, "closed": str(d) in source and not day,
+                         "open": day[0] if day else "", "close": day[1] if day else ""})
+    return rows
+
+
+@router.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request, saved: int = 0):
+    cfg = site_settings.load()
+    return render(request, "admin/settings.html", cfg=cfg, rows=day_rows(cfg["hours"]), errors=[], saved=bool(saved),
+                  tz=config.TIMEZONE, now=site_settings.now().strftime("%H:%M"))
+
+
+@router.post("/settings")
+async def settings_save(request: Request, db: Session = Depends(get_db)):
+    form = await csrf_form(request)
+    errors, nums = [], {}
+    for key, label in (("min_order", "Мінімальна сума"), ("delivery_fee", "Вартість доставки"),
+                       ("free_from", "Безкоштовна доставка від")):
+        try:
+            nums[key] = float(str(form.get(key) or "0").replace(",", "."))
+            if nums[key] < 0:
+                raise ValueError
+        except ValueError:
+            nums[key] = 0
+            errors.append(f"{label}: невірне число")
+    hours, hour_errors = parse_form(form)
+    errors += hour_errors
+    if errors:
+        cfg = {**nums, "hours": hours}
+        return render(request, "admin/settings.html", 422, cfg=cfg, rows=day_rows(form), errors=errors, saved=False,
+                      tz=config.TIMEZONE, now=site_settings.now().strftime("%H:%M"))
+    site_settings.save(db, {**{k: f"{v:g}" for k, v in nums.items()}, "hours": json.dumps(hours)})
+    log.info("settings saved")
+    return RedirectResponse("/admin/settings?saved=1", 303)
 
 
 @router.post("/orders/{order_id}/status")

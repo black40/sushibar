@@ -17,9 +17,14 @@
   <form method="post" action="/cart/{{ d.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm btn-outline-danger" aria-label="Удалить">✕</button></form>
 </div>
 {% endfor %}
-<p class="fs-4 fw-bold mt-3">Итого: {{ total|price }}</p>
+<p class="mb-1 mt-3">Блюда: {{ subtotal|price }}</p>
+{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "бесплатно" }}</p>{% endif %}
+{% if free_hint %}<p class="small text-body-secondary">Добавьте ещё на {{ free_hint|price }}, и доставка будет бесплатной.</p>{% endif %}
+<p class="fs-4 fw-bold">Итого: {{ total|price }}</p>
+{% if blocker %}<div class="alert alert-warning col-lg-6">{{ blocker }}</div>{% endif %}
 <div class="d-flex flex-wrap align-items-center gap-2">
-  <a class="btn btn-danger btn-lg" href="/checkout">Заказать</a>
+  {% if blocker %}<button class="btn btn-danger btn-lg" disabled>Заказать</button>
+  {% else %}<a class="btn btn-danger btn-lg" href="/checkout">Заказать</a>{% endif %}
   <form method="post" action="/cart/clear"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-outline-secondary">Очистить корзину</button></form>
 </div>
 {% endif %}

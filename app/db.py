@@ -35,6 +35,8 @@ def migrate():
         cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(orders)")}
         if "status" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'new'")
+        if "delivery" not in cols:
+            conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN delivery FLOAT NOT NULL DEFAULT 0")
         if "token" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN token VARCHAR(32)")
             for (oid,) in conn.exec_driver_sql("SELECT id FROM orders").fetchall():

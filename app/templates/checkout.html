@@ -4,7 +4,12 @@
 {% block content %}
 <h1 class="h2 mb-3">Оформление заказа</h1>
 <ul class="list-unstyled">{% for d, q in lines %}<li>{{ d.name }} × {{ q }} — {{ (d.price * q)|price }}</li>{% endfor %}</ul>
+{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "бесплатно" }}</p>{% endif %}
 <p class="fs-5 fw-bold">Итого: {{ total|price }}</p>
+{% if blocker %}
+<div class="alert alert-warning col-lg-6">{{ blocker }}</div>
+<a href="/cart">← В корзину</a>
+{% else %}
 <form method="post" action="/checkout" class="col-lg-6">
   <input type="hidden" name="csrf" value="{{ csrf(request) }}">
   <div class="d-none"><label>Не заполняйте<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -18,4 +23,5 @@
     {% if errors.get('comment') %}<div class="invalid-feedback">{{ errors['comment'] }}</div>{% endif %}</div>
   <button class="btn btn-danger btn-lg">Отправить заказ</button>
 </form>
+{% endif %}
 {% endblock %}
