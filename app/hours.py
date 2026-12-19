@@ -1,8 +1,11 @@
 """Години роботи: чиста логіка без бази й веб-фреймворку."""
 import re
+from datetime import timedelta
 
 DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 DAYS_ACC = ["в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу", "в воскресенье"]
+DAYS_NEXT = ["в следующий понедельник", "в следующий вторник", "в следующую среду", "в следующий четверг",
+             "в следующую пятницу", "в следующую субботу", "в следующее воскресенье"]
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -37,8 +40,10 @@ def next_open(hours: dict, now) -> str | None:
         day = hours.get(str(d))
         if not day or (off == 0 and to_min(day[0]) <= cur):
             continue
-        when = "сегодня" if off == 0 else "завтра" if off == 1 else DAYS_ACC[d]
-        return f"{when} в {day[0]}"
+        if off <= 1:
+            return f"{'сегодня' if off == 0 else 'завтра'} в {day[0]}"
+        date = (now + timedelta(days=off)).strftime("%d.%m")  # дата, щоб не плутати «цю» й «наступну» суботу
+        return f"{DAYS_NEXT[d] if off == 7 else DAYS_ACC[d]}, {date}, в {day[0]}"
     return None
 
 
