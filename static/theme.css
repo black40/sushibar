@@ -1,11 +1,23 @@
-/* Лише кольори. Структуру задають класи Bootstrap у шаблонах */
-:root{--accent:#e5391f;--accent-hover:#c92f17}
-[data-bs-theme=dark]{--bs-body-bg:#0c0c0c;--bs-body-color:#f2f2f2}
-.navbar{background:#0c0c0c}
-.card{--bs-card-bg:#151515;--bs-card-border-color:#262626}
+/* Лише кольори й теми. Структуру задають класи Bootstrap у шаблонах. */
+[data-bs-theme=dark]{
+  --accent:#e5391f;--accent-hover:#c92f17;
+  --bs-body-bg:#0c0c0c;--bs-body-color:#f2f2f2;
+  --surface:#151515;--surface-border:#262626;
+  --pill-color:#cfd4d9;--pill-border:#495057;--pill-hover-bg:#262626;--pill-hover-color:#fff;
+}
+[data-bs-theme=light]{
+  --accent:#cf2f13;--accent-hover:#b0270f;
+  --bs-body-bg:#f6f7f6;--bs-body-color:#1a1d1a;
+  --surface:#ffffff;--surface-border:#dfe2df;
+  --pill-color:#3d443d;--pill-border:#b8bdb8;--pill-hover-bg:#e9ece9;--pill-hover-color:#000;
+}
+.card{--bs-card-bg:var(--surface);--bs-card-border-color:var(--surface-border)}
 .price{color:var(--accent)}
-.btn-danger,.btn-primary{--bs-btn-bg:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent-hover);--bs-btn-hover-border-color:var(--accent-hover)}
+.btn-danger,.btn-primary{--bs-btn-bg:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent-hover);--bs-btn-hover-border-color:var(--accent-hover);--bs-btn-active-bg:var(--accent-hover);--bs-btn-active-border-color:var(--accent-hover);--bs-btn-disabled-bg:var(--accent);--bs-btn-disabled-border-color:var(--accent)}
 .list-group{--bs-list-group-active-bg:var(--accent);--bs-list-group-active-border-color:var(--accent)}
+.cat-pill{--bs-btn-color:var(--pill-color);--bs-btn-border-color:var(--pill-border);--bs-btn-hover-bg:var(--pill-hover-bg);--bs-btn-hover-border-color:var(--pill-border);--bs-btn-hover-color:var(--pill-hover-color);--bs-btn-active-bg:var(--accent);--bs-btn-active-border-color:var(--accent);--bs-btn-active-color:#fff}
+/* кнопки й посилання, задумані для темної теми, у світлій стають темними */
+[data-bs-theme=light] .btn-outline-light{--bs-btn-color:#212529;--bs-btn-border-color:#6c757d;--bs-btn-hover-bg:#e9ecef;--bs-btn-hover-color:#000;--bs-btn-hover-border-color:#6c757d;--bs-btn-active-bg:#dee2e6;--bs-btn-active-color:#000;--bs-btn-active-border-color:#6c757d}
+[data-bs-theme=light] .link-light{color:var(--bs-body-color)!important}
 html{scroll-padding-top:calc(var(--header-h, 120px) + 16px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-.cat-pill{--bs-btn-color:#cfd4d9;--bs-btn-border-color:#495057;--bs-btn-active-bg:var(--accent);--bs-btn-active-border-color:var(--accent);--bs-btn-active-color:#fff;--bs-btn-hover-bg:#262626;--bs-btn-hover-border-color:#6c757d;--bs-btn-hover-color:#fff}
