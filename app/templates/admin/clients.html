@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Клієнти{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Клієнти</h1>
+<p class="text-body-secondary">Групування за номером телефону. Скасовані замовлення не враховуються.</p>
+<form method="get" action="/admin/clients" class="d-flex gap-2 mb-3 col-lg-6">
+  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Ім'я або телефон" aria-label="Пошук">
+  <button class="btn btn-outline-light">Знайти</button>
+  {% if q %}<a class="btn btn-outline-secondary" href="/admin/clients">Скинути</a>{% endif %}
+</form>
+{% if not clients %}
+<p>{{ "Нічого не знайдено." if q else "Клієнтів поки немає." }}</p>
+{% else %}
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('name') }}">Клієнт{{ arrow('name') }}</a></th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('orders') }}">Замовлень{{ arrow('orders') }}</a></th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('total') }}">Сума{{ arrow('total') }}</a></th>
+  <th>Середній чек</th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('last') }}">Останнє замовлення{{ arrow('last') }}</a></th>
+</tr></thead>
+<tbody>{% for cl in clients %}<tr>
+  <td><a href="/admin/clients/{{ cl.key }}">{{ cl.name }}</a><br><span class="small text-body-secondary">{{ cl.phone }}</span></td>
+  <td>{{ cl.orders }}</td><td>{{ cl.total|price }}</td><td>{{ (cl.total / cl.orders)|price }}</td>
+  <td>{{ cl.last.strftime("%d.%m.%Y %H:%M") }}</td>
+</tr>{% endfor %}</tbody></table></div>
+<div class="d-flex align-items-center gap-3">
+  {% if page > 1 %}<a href="{{ link(page=page - 1) }}">← Назад</a>{% endif %}
+  <span class="text-body-secondary">Знайдено: {{ found }}{% if pages > 1 %} · сторінка {{ page }} з {{ pages }}{% endif %}</span>
+  {% if page < pages %}<a href="{{ link(page=page + 1) }}">Далі →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

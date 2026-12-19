@@ -1,16 +1,19 @@
 import hmac
 import logging
+import math
+import re
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from starlette.datastructures import UploadFile
 
 from . import config
 from .db import get_db
 from .models import Category, Dish, Order
-from .security import RateLimiter, client_ip, csrf_form, require_admin
+from .security import RateLimiter, client_ip, csrf_form, require_admin, safe_next
 from .templating import render
 
 log = logging.getLogger("sushibar")
@@ -19,6 +22,10 @@ router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 login_limiter = RateLimiter(5, 900, "admin-login")
 MAX_PHOTO = 5_000_000
 STATUSES = {"new": "Нове", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
+ACTIVE = ("new", "cooking")
+ARCHIVE = ("delivered", "cancelled")
+PER_PAGE = 50
+SORTS = {"date": Order.created_at, "name": Order.name, "total": Order.total}
 
 
 def sniff(data: bytes) -> str | None:
@@ -204,9 +211,122 @@ async def bulk(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/orders", response_class=HTMLResponse)
-def orders_page(request: Request, db: Session = Depends(get_db)):
-    orders = db.scalars(select(Order).options(selectinload(Order.items)).order_by(Order.id.desc()).limit(200)).all()
-    return render(request, "admin/orders.html", orders=orders, statuses=STATUSES)
+def orders_page(request: Request, db: Session = Depends(get_db), tab: str = "active", q: str = "",
+                sort: str = "date", dir: str = "", page: int = 1):
+    tab = "archive" if tab == "archive" else "active"
+    q, page = q.strip()[:80], max(page, 1)
+    sort = sort if sort in SORTS else "date"
+    # активні: старіші першими (кухня виконує по черзі), архів: новіші першими
+    direction = dir if dir in ("asc", "desc") else ("desc" if tab == "archive" else "asc")
+
+    stmt = select(Order).where(Order.status.in_(ARCHIVE if tab == "archive" else ACTIVE))
+    if q:
+        norm = func.replace(func.replace(func.replace(func.replace(Order.phone, " ", ""), "-", ""), "(", ""), ")", "")
+        cond = [Order.name.contains(q, autoescape=True)]
+        digits = re.sub(r"\D", "", q)
+        if len(digits) >= 3:
+            cond.append(norm.contains(digits, autoescape=True))
+        if q.isdigit():
+            cond.append(Order.id == int(q))
+        stmt = stmt.where(or_(*cond))
+
+    found = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    pages = max(math.ceil(found / PER_PAGE), 1)
+    page = min(page, pages)
+    col = SORTS[sort]
+    tie = Order.id.desc() if direction == "desc" else Order.id.asc()
+    orders = db.scalars(stmt.options(selectinload(Order.items))
+                        .order_by(col.desc() if direction == "desc" else col.asc(), tie)
+                        .offset((page - 1) * PER_PAGE).limit(PER_PAGE)).all()
+    counts = {
+        "active": db.scalar(select(func.count()).select_from(Order).where(Order.status.in_(ACTIVE))),
+        "archive": db.scalar(select(func.count()).select_from(Order).where(Order.status.in_(ARCHIVE))),
+    }
+
+    def link(**over):
+        params = {"tab": tab, "q": q, "sort": sort, "dir": direction, "page": 1, **over}
+        return "/admin/orders?" + urlencode({k: v for k, v in params.items() if v not in ("", None)})
+
+    def sort_link(key):
+        flip = "asc" if (sort == key and direction == "desc") else "desc"
+        return link(sort=key, dir=flip if sort == key else ("asc" if key == "name" else "desc"))
+
+    def arrow(key):
+        return (" ▲" if direction == "asc" else " ▼") if sort == key else ""
+
+    return render(request, "admin/orders.html", orders=orders, statuses=STATUSES, tab=tab, q=q, page=page,
+                  pages=pages, found=found, counts=counts, link=link, sort_link=sort_link, arrow=arrow,
+                  tab_link=lambda t: f"/admin/orders?tab={t}", current=link(page=page))
+
+
+def norm_phone(phone: str) -> str:
+    """Лише цифри; без «00» та польського коду 48, щоб +48 123 456 789 і 123456789 були одним клієнтом."""
+    d = re.sub(r"\D", "", phone or "")
+    if d.startswith("00"):
+        d = d[2:]
+    if d.startswith("48") and len(d) == 11:
+        d = d[2:]
+    return d
+
+
+@router.get("/clients", response_class=HTMLResponse)
+def clients_page(request: Request, db: Session = Depends(get_db), q: str = "", sort: str = "last",
+                 dir: str = "", page: int = 1):
+    q, page = q.strip()[:80], max(page, 1)
+    sort = sort if sort in ("last", "orders", "total", "name") else "last"
+    direction = dir if dir in ("asc", "desc") else ("asc" if sort == "name" else "desc")
+
+    clients: dict[str, dict] = {}
+    rows = db.execute(select(Order.name, Order.phone, Order.total, Order.created_at)
+                      .where(Order.status != "cancelled").order_by(Order.id))
+    for r in rows:  # від старих до нових: ім'я й телефон беремо з останнього замовлення
+        key = norm_phone(r.phone)
+        cl = clients.setdefault(key, {"key": key, "orders": 0, "total": 0.0})
+        cl.update(name=r.name, phone=r.phone, last=r.created_at)
+        cl["orders"] += 1
+        cl["total"] += r.total
+    items = list(clients.values())
+    if q:
+        needle, digits = q.casefold(), re.sub(r"\D", "", q)
+        items = [cl for cl in items if needle in cl["name"].casefold() or (len(digits) >= 3 and digits in cl["key"])]
+    sort_key = {"last": lambda cl: cl["last"], "orders": lambda cl: cl["orders"],
+                "total": lambda cl: cl["total"], "name": lambda cl: cl["name"].casefold()}[sort]
+    items.sort(key=sort_key, reverse=direction == "desc")
+
+    found = len(items)
+    pages = max(math.ceil(found / PER_PAGE), 1)
+    page = min(page, pages)
+    items = items[(page - 1) * PER_PAGE: page * PER_PAGE]
+
+    def link(**over):
+        params = {"q": q, "sort": sort, "dir": direction, "page": 1, **over}
+        return "/admin/clients?" + urlencode({k: v for k, v in params.items() if v not in ("", None)})
+
+    def sort_link(key):
+        flip = "asc" if (sort == key and direction == "desc") else "desc"
+        return link(sort=key, dir=flip if sort == key else ("asc" if key == "name" else "desc"))
+
+    def arrow(key):
+        return (" ▲" if direction == "asc" else " ▼") if sort == key else ""
+
+    return render(request, "admin/clients.html", clients=items, q=q, page=page, pages=pages, found=found,
+                  link=link, sort_link=sort_link, arrow=arrow)
+
+
+@router.get("/clients/{key}", response_class=HTMLResponse)
+def client_page(key: str, request: Request, db: Session = Depends(get_db)):
+    if not key.isdigit():
+        raise HTTPException(404)
+    ids = [r.id for r in db.execute(select(Order.id, Order.phone)) if norm_phone(r.phone) == key]
+    if not ids:
+        raise HTTPException(404)
+    orders = db.scalars(select(Order).where(Order.id.in_(ids)).options(selectinload(Order.items))
+                        .order_by(Order.id.desc())).all()
+    valid = [o for o in orders if o.status != "cancelled"]
+    stats = {"orders": len(valid), "total": sum(o.total for o in valid),
+             "first": orders[-1].created_at, "last": orders[0].created_at}
+    return render(request, "admin/client.html", orders=orders, stats=stats, statuses=STATUSES,
+                  names=list(dict.fromkeys(o.name for o in orders)), phone=orders[0].phone, address=orders[0].address)
 
 
 @router.post("/orders/{order_id}/status")
@@ -217,7 +337,7 @@ async def order_status(order_id: int, request: Request, db: Session = Depends(ge
         o.status = form["status"]
         db.commit()
         log.info("order status id=%s -> %s", o.id, o.status)
-    return RedirectResponse("/admin/orders", 303)
+    return RedirectResponse(safe_next(form.get("next"), "/admin/orders"), 303)
 
 
 def _404():

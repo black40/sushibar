@@ -2,9 +2,28 @@
 {% block title %}Замовлення{% endblock %}
 {% block content %}
 <h1 class="h3 mb-3">Замовлення</h1>
-{% if not orders %}<p>Замовлень поки немає.</p>{% else %}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link{% if tab == 'active' %} active{% endif %}" href="{{ tab_link('active') }}">Активні ({{ counts.active }})</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'archive' %} active{% endif %}" href="{{ tab_link('archive') }}">Архів ({{ counts.archive }})</a></li>
+</ul>
+<form method="get" action="/admin/orders" class="d-flex gap-2 mb-3 col-lg-6">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Ім'я, телефон або номер замовлення" aria-label="Пошук">
+  <button class="btn btn-outline-light">Знайти</button>
+  {% if q %}<a class="btn btn-outline-secondary" href="{{ tab_link(tab) }}">Скинути</a>{% endif %}
+</form>
+{% if not orders %}
+<p>{{ "Нічого не знайдено." if q else ("Активних замовлень немає." if tab == "active" else "Архів порожній.") }}</p>
+{% else %}
 <div class="table-responsive"><table class="table align-middle">
-<thead><tr><th>№</th><th>Дата</th><th>Клієнт</th><th>Склад</th><th>Сума</th><th>Статус</th></tr></thead>
+<thead><tr>
+  <th>№</th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('date') }}">Дата{{ arrow('date') }}</a></th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('name') }}">Клієнт{{ arrow('name') }}</a></th>
+  <th>Склад</th>
+  <th><a class="link-light text-decoration-none" href="{{ sort_link('total') }}">Сума{{ arrow('total') }}</a></th>
+  <th>Статус</th>
+</tr></thead>
 <tbody>{% for o in orders %}<tr>
   <td>{{ o.id }}</td><td>{{ o.created_at.strftime("%d.%m.%Y %H:%M") }}</td>
   <td>{{ o.name }}<br><a href="tel:{{ o.phone }}">{{ o.phone }}</a><br><span class="small">{{ o.address }}</span>{% if o.comment %}<br><em class="small">{{ o.comment }}</em>{% endif %}</td>
@@ -12,8 +31,14 @@
   <td>{{ o.total|price }}</td>
   <td><form method="post" action="/admin/orders/{{ o.id }}/status" class="d-flex gap-2">
     <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+    <input type="hidden" name="next" value="{{ current }}">
     <select class="form-select form-select-sm" name="status" aria-label="Статус">{% for k, label in statuses.items() %}<option value="{{ k }}" {% if o.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <button class="btn btn-sm btn-outline-light">OK</button></form></td>
 </tr>{% endfor %}</tbody></table></div>
+<div class="d-flex align-items-center gap-3">
+  {% if page > 1 %}<a href="{{ link(page=page - 1) }}">← Назад</a>{% endif %}
+  <span class="text-body-secondary">Знайдено: {{ found }}{% if pages > 1 %} · сторінка {{ page }} з {{ pages }}{% endif %}</span>
+  {% if page < pages %}<a href="{{ link(page=page + 1) }}">Далі →</a>{% endif %}
+</div>
 {% endif %}
 {% endblock %}
