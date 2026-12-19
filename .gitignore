@@ -3,3 +3,4 @@ __pycache__/
 sushi.db*
 .env
 backups/
+logs/
