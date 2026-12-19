@@ -6,3 +6,6 @@
 .price{color:var(--accent)}
 .btn-danger,.btn-primary{--bs-btn-bg:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent-hover);--bs-btn-hover-border-color:var(--accent-hover)}
 .list-group{--bs-list-group-active-bg:var(--accent);--bs-list-group-active-border-color:var(--accent)}
+html{scroll-padding-top:calc(var(--header-h, 120px) + 16px)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.cat-pill{--bs-btn-color:#cfd4d9;--bs-btn-border-color:#495057;--bs-btn-active-bg:var(--accent);--bs-btn-active-border-color:var(--accent);--bs-btn-active-color:#fff;--bs-btn-hover-bg:#262626;--bs-btn-hover-border-color:#6c757d;--bs-btn-hover-color:#fff}

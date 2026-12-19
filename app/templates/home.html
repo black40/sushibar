@@ -4,7 +4,7 @@
 {% if closed_msg %}<div class="alert alert-warning">{{ closed_msg }}</div>{% endif %}
 {% if not groups %}<p class="lead">Меню скоро появится.</p>{% endif %}
 {% for cat, dishes in groups %}
-<h2 class="mt-5 mb-3">{{ cat.name }}</h2>
+<h2 class="mt-5 mb-3" id="cat-{{ cat.id }}">{{ cat.name }}</h2>
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
   {% for d in dishes %}
   <div class="col" id="dish-{{ d.id }}"><div class="card h-100 p-3">

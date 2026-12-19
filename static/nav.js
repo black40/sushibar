@@ -1,0 +1,61 @@
+// Шапка: вимірює свою висоту (для відступу при прокрутці до розділу) і підсвічує категорію, яку зараз видно.
+(() => {
+  const header = document.querySelector("header");
+  const root = document.documentElement;
+  if (header) {
+    const setHeight = () => root.style.setProperty("--header-h", header.offsetHeight + "px");
+    setHeight();
+    addEventListener("resize", setHeight);
+    if ("ResizeObserver" in window) new ResizeObserver(setHeight).observe(header);
+  }
+
+  const bar = document.getElementById("cat-bar");
+  if (!bar) return;
+  const links = [...bar.querySelectorAll("a[data-cat]")];
+  const heads = links.map((a) => document.getElementById("cat-" + a.dataset.cat)).filter(Boolean);
+  if (!heads.length) return; // не головна сторінка: розділів меню тут немає
+
+  let current = null;
+  let forced = null; // категорія, на яку щойно клікнули (доки користувач сам не почне прокручувати)
+  let ticking = false;
+
+  const setActive = (id) => {
+    links.forEach((a) => {
+      const on = a.dataset.cat === id;
+      a.classList.toggle("active", on);
+      if (on) {
+        a.setAttribute("aria-current", "true");
+        bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    });
+  };
+
+  const update = () => {
+    ticking = false;
+    let id = forced;
+    if (!id) {
+      const limit = (header ? header.offsetHeight : 0) + 24;
+      id = heads[0].id.slice(4);
+      for (const h of heads) if (h.getBoundingClientRect().top <= limit) id = h.id.slice(4);
+      if (innerHeight + scrollY >= root.scrollHeight - 2) id = heads[heads.length - 1].id.slice(4);
+    }
+    if (id !== current) {
+      current = id;
+      setActive(id);
+    }
+  };
+  const request = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  };
+
+  addEventListener("scroll", request, { passive: true });
+  addEventListener("resize", request);
+  for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, () => { forced = null; }, { passive: true });
+  links.forEach((a) => a.addEventListener("click", () => { forced = a.dataset.cat; request(); }));
+  request();
+})();
