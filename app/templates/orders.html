@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Мои заказы — {{ config.SITE_NAME }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1 class="h2 mb-3">Мои заказы</h1>
+{% if not orders %}<p>В этом браузере пока нет заказов.</p><a href="/">← К меню</a>
+{% else %}
+<div class="list-group col-lg-6">
+  {% for o in orders %}
+  <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="/order/{{ o.token }}">
+    <span>№{{ o.id }} · {{ o.created_at.strftime("%d.%m %H:%M") }} · {{ o.total|price }}</span>
+    <span class="badge text-bg-secondary">{{ labels[o.status] }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

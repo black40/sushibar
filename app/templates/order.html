@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Заказ №{{ order.id }} — {{ config.SITE_NAME }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex"><meta http-equiv="refresh" content="30">{% endblock %}
+{% block content %}
+<h1 class="h2 mb-1">Заказ №{{ order.id }}</h1>
+<p class="text-body-secondary">{{ order.created_at.strftime("%d.%m.%Y %H:%M") }}. Спасибо! Мы свяжемся с вами по телефону {{ order.phone }}.</p>
+{% if order.status == "cancelled" %}
+<div class="alert alert-danger">Заказ отменён.{% if config.PHONE %} Если это ошибка, позвоните нам: <a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>.{% endif %}</div>
+{% else %}
+{% set cur = steps.index(order.status) %}
+<ol class="list-group mb-4 col-lg-6">
+  {% for key in steps %}
+  <li class="list-group-item{% if loop.index0 == cur %} active{% elif loop.index0 < cur %} list-group-item-success{% else %} text-body-secondary{% endif %}">
+    {% if loop.index0 < cur %}✓ {% endif %}{{ labels[key] }}
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+<h2 class="h5">Состав заказа</h2>
+<ul class="list-unstyled">{% for i in order.items %}<li>{{ i.dish_name }} × {{ i.qty }} — {{ (i.price * i.qty)|price }}</li>{% endfor %}</ul>
+<p class="fs-5 fw-bold">Итого: {{ order.total|price }}</p>
+<p class="small text-body-secondary">Адрес: {{ order.address }}</p>
+<p class="small text-body-secondary">Страница обновляется сама каждые 30 секунд. Сохраните эту ссылку, чтобы вернуться к заказу позже.</p>
+<a href="/">← К меню</a>
+{% endblock %}
