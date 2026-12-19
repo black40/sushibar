@@ -18,7 +18,10 @@
 <header class="sticky-top bg-body border-bottom mb-4">
   <div class="container d-flex justify-content-between align-items-center py-2">
     <a class="fs-4 fw-bold text-body text-decoration-none" href="/">{{ config.SITE_NAME }}</a>
-    <a class="btn btn-outline-light btn-sm" href="/cart">Корзина ({{ cart_count }})</a>
+    <div class="d-flex gap-2">
+      {% if has_orders %}<a class="btn btn-outline-secondary btn-sm" href="/orders">Мои заказы</a>{% endif %}
+      <a class="btn btn-outline-light btn-sm" href="/cart">Корзина ({{ cart_count }})</a>
+    </div>
   </div>
 </header>
 {% endblock %}

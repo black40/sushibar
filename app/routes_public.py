@@ -1,3 +1,4 @@
+import logging
 import re
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -13,9 +14,12 @@ from .notify import notify
 from .security import RateLimiter, client_ip, csrf_form, safe_next
 from .templating import render
 
+log = logging.getLogger("sushibar")
 router = APIRouter()
-checkout_limiter = RateLimiter(5, 600)
+checkout_limiter = RateLimiter(5, 600, "checkout")
 PHONE_RE = re.compile(r"^[+0-9 ()\-]{6,25}$")
+CLIENT_STATUS = {"new": "Принят", "cooking": "Готовится", "delivered": "Доставлен", "cancelled": "Отменён"}
+STEPS = ["new", "cooking", "delivered"]
 
 
 def cart_lines(request: Request, db: Session):
@@ -111,11 +115,13 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     order = Order(**v, total=total, items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in lines])
     db.add(order)
     db.commit()
+    log.info("order created id=%s total=%g positions=%d", order.id, total, len(lines))
     save_cart(request, {})
+    request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
     background.add_task(notify, f"Новый заказ #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
                                 f"Итого: {total:g} zł" + (f"\nКомментарий: {v['comment']}" if v["comment"] else ""))
-    return RedirectResponse("/thanks", 303)
+    return RedirectResponse(f"/order/{order.token}", 303)
 
 
 @router.get("/thanks", response_class=HTMLResponse)
@@ -123,9 +129,28 @@ def thanks(request: Request):
     return render(request, "thanks.html")
 
 
+@router.get("/order/{token}", response_class=HTMLResponse)
+def order_status(token: str, request: Request, db: Session = Depends(get_db)):
+    o = db.scalar(select(Order).options(selectinload(Order.items)).where(Order.token == token))
+    if not o:
+        raise HTTPException(404)
+    resp = render(request, "order.html", order=o, labels=CLIENT_STATUS, steps=STEPS)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@router.get("/orders", response_class=HTMLResponse)
+def my_orders(request: Request, db: Session = Depends(get_db)):
+    tokens = request.session.get("orders", [])
+    orders = db.scalars(select(Order).where(Order.token.in_(tokens)).order_by(Order.id.desc())).all() if tokens else []
+    resp = render(request, "orders.html", orders=orders, labels=CLIENT_STATUS)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
-    out = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\n"
+    out = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order\n"
     return out + (f"Sitemap: {config.SITE_URL}/sitemap.xml\n" if config.SITE_URL else "")
 
 

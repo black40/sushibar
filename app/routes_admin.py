@@ -1,4 +1,5 @@
 import hmac
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -12,9 +13,10 @@ from .models import Category, Dish, Order
 from .security import RateLimiter, client_ip, csrf_form, require_admin
 from .templating import render
 
+log = logging.getLogger("sushibar")
 public = APIRouter(prefix="/admin")
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
-login_limiter = RateLimiter(5, 900)
+login_limiter = RateLimiter(5, 900, "admin-login")
 MAX_PHOTO = 5_000_000
 STATUSES = {"new": "Нове", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
 
@@ -83,7 +85,9 @@ async def login(request: Request):
     if hmac.compare_digest(str(form.get("password") or "").encode(), config.ADMIN_PASSWORD.encode()):
         request.session.clear()
         request.session["admin"] = True
+        log.info("admin login ok ip=%s", client_ip(request))
         return RedirectResponse("/admin", 303)
+    log.warning("admin login failed ip=%s", client_ip(request))
     return render(request, "admin/login.html", 401, error=True)
 
 
@@ -162,6 +166,7 @@ async def dish_delete(dish_id: int, request: Request, db: Session = Depends(get_
     if form.get("confirm") == "on":
         db.delete(d)
         db.commit()
+        log.info("dish deleted id=%s", dish_id)
         return RedirectResponse("/admin", 303)
     return RedirectResponse(f"/admin/dish/{dish_id}", 303)
 
@@ -211,6 +216,7 @@ async def order_status(order_id: int, request: Request, db: Session = Depends(ge
     if form.get("status") in STATUSES:
         o.status = form["status"]
         db.commit()
+        log.info("order status id=%s -> %s", o.id, o.status)
     return RedirectResponse("/admin/orders", 303)
 
 

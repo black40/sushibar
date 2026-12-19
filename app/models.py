@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 
 from sqlalchemy import ForeignKey, LargeBinary, String, Text
@@ -40,6 +41,8 @@ class Order(Base):
     comment: Mapped[str] = mapped_column(Text, default="")
     total: Mapped[float] = mapped_column(default=0)
     status: Mapped[str] = mapped_column(String(20), default="new")
+    token: Mapped[str] = mapped_column(String(32), unique=True, index=True,
+                                       default=lambda: secrets.token_urlsafe(16))
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
 

@@ -5,3 +5,4 @@
 .card{--bs-card-bg:#151515;--bs-card-border-color:#262626}
 .price{color:var(--accent)}
 .btn-danger,.btn-primary{--bs-btn-bg:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent-hover);--bs-btn-hover-border-color:var(--accent-hover)}
+.list-group{--bs-list-group-active-bg:var(--accent);--bs-list-group-active-border-color:var(--accent)}

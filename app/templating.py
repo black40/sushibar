@@ -13,4 +13,5 @@ templates.env.globals.update(csrf=csrf_token, config=config)
 
 def render(request: Request, name: str, status: int = 200, **ctx):
     ctx.setdefault("cart_count", sum(get_cart(request).values()))
+    ctx.setdefault("has_orders", bool(request.session.get("orders")))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

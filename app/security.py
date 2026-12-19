@@ -1,8 +1,11 @@
+import logging
 import secrets
 import time
 from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
+
+log = logging.getLogger("sushibar")
 
 
 def csrf_token(request: Request) -> str:
@@ -17,6 +20,7 @@ async def csrf_form(request: Request):
     form = await request.form()
     sent, real = str(form.get("csrf", "")), request.session.get("csrf", "")
     if not real or not secrets.compare_digest(sent, real):
+        log.warning("csrf failed ip=%s path=%s", client_ip(request), request.url.path)
         raise HTTPException(403, "Невірний CSRF-токен. Оновіть сторінку.")
     return form
 
@@ -38,13 +42,14 @@ def safe_next(value, default: str) -> str:
 class RateLimiter:
     """Простий ліміт у пам'яті процесу: не більше `limit` запитів за `window` секунд з однієї IP."""
 
-    def __init__(self, limit: int, window: int):
-        self.limit, self.window, self.hits = limit, window, defaultdict(deque)
+    def __init__(self, limit: int, window: int, name: str = "limiter"):
+        self.limit, self.window, self.name, self.hits = limit, window, name, defaultdict(deque)
 
     def check(self, key: str):
         now, q = time.monotonic(), self.hits[key]
         while q and now - q[0] > self.window:
             q.popleft()
         if len(q) >= self.limit:
+            log.warning("rate limit %s exceeded ip=%s", self.name, key)
             raise HTTPException(429, "Забагато спроб. Спробуйте пізніше.")
         q.append(now)

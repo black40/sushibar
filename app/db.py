@@ -1,3 +1,4 @@
+import secrets
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
@@ -34,3 +35,8 @@ def migrate():
         cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(orders)")}
         if "status" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'new'")
+        if "token" not in cols:
+            conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN token VARCHAR(32)")
+            for (oid,) in conn.exec_driver_sql("SELECT id FROM orders").fetchall():
+                conn.exec_driver_sql("UPDATE orders SET token=? WHERE id=?", (secrets.token_urlsafe(16), oid))
+            conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_orders_token ON orders(token)")
