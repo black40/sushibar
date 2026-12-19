@@ -19,7 +19,7 @@ log = logging.getLogger("sushibar")
 router = APIRouter()
 checkout_limiter = RateLimiter(5, 600, "checkout")
 PHONE_RE = re.compile(r"^[+0-9 ()\-]{6,25}$")
-CLIENT_STATUS = {"new": "Принят", "cooking": "Готовится", "delivered": "Доставлен", "cancelled": "Отменён"}
+CLIENT_STATUS = {"new": "Прийнято", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
 STEPS = ["new", "cooking", "delivered"]
 
 
@@ -115,16 +115,16 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     v = {k: str(form.get(k) or "").strip() for k in ("name", "phone", "address", "comment")}
     errors = {}
     if not 2 <= len(v["name"]) <= 120:
-        errors["name"] = "Укажите имя (от 2 символов)."
+        errors["name"] = "Вкажіть ім'я (від 2 символів)."
     if not PHONE_RE.match(v["phone"]):
-        errors["phone"] = "Укажите телефон, например +48 123 456 789."
+        errors["phone"] = "Вкажіть телефон, наприклад +380 50 123 45 67."
     if not 3 <= len(v["address"]) <= 300:
-        errors["address"] = "Укажите адрес доставки."
+        errors["address"] = "Вкажіть адресу доставки."
     if len(v["comment"]) > 500:
-        errors["comment"] = "Комментарий не длиннее 500 символов."
+        errors["comment"] = "Коментар не довший за 500 символів."
     payment = str(form.get("payment") or "")
     if not is_available(payment):  # недоступний або підроблений спосіб оплати
-        errors["payment"] = "Выберите способ оплаты."
+        errors["payment"] = "Оберіть спосіб оплати."
     if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
         return render(request, "checkout.html", 422, **p, v=v, errors=errors, payments=PAYMENTS,
                       payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT)
@@ -136,11 +136,11 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     save_cart(request, {})
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
-    text = f"Новый заказ #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
+    text = f"Нове замовлення #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
     text += f"Оплата: {pay_label(payment)}\n"
     if p["fee"]:
-        text += f"Доставка: {p['fee']:g} zł\n"
-    text += f"Итого: {p['total']:g} zł" + (f"\nКомментарий: {v['comment']}" if v["comment"] else "")
+        text += f"Доставка: {p['fee']:g} грн\n"
+    text += f"Разом: {p['total']:g} грн" + (f"\nКоментар: {v['comment']}" if v["comment"] else "")
     background.add_task(notify, text)
     return RedirectResponse(f"/order/{order.token}", 303)
 

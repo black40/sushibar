@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Оформление заказа — {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Оформлення замовлення — {{ config.SITE_NAME }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<h1 class="h2 mb-3">Оформление заказа</h1>
+<h1 class="h2 mb-3">Оформлення замовлення</h1>
 <ul class="list-unstyled">{% for d, q in lines %}<li>{{ d.name }} × {{ q }} — {{ (d.price * q)|price }}</li>{% endfor %}</ul>
-{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "бесплатно" }}</p>{% endif %}
-<p class="fs-5 fw-bold">Итого: {{ total|price }}</p>
+{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "безкоштовно" }}</p>{% endif %}
+<p class="fs-5 fw-bold">Разом: {{ total|price }}</p>
 {% if blocker %}
 <div class="alert alert-warning col-lg-6">{{ blocker }}</div>
-<a href="/cart">← В корзину</a>
+<a href="/cart">← До кошика</a>
 {% else %}
 <form method="post" action="/checkout" class="col-lg-6">
   <input type="hidden" name="csrf" value="{{ csrf(request) }}">
-  <div class="d-none"><label>Не заполняйте<input name="website" tabindex="-1" autocomplete="off"></label></div>
-  {% for f, label, ac in [("name", "Имя", "name"), ("phone", "Телефон", "tel"), ("address", "Адрес доставки", "street-address")] %}
+  <div class="d-none"><label>Не заповнюйте<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  {% for f, label, ac in [("name", "Ім'я", "name"), ("phone", "Телефон", "tel"), ("address", "Адреса доставки", "street-address")] %}
   <div class="mb-3"><label class="form-label" for="{{ f }}">{{ label }}</label>
     <input class="form-control{% if errors.get(f) %} is-invalid{% endif %}" id="{{ f }}" name="{{ f }}" value="{{ v.get(f, '') }}" autocomplete="{{ ac }}" required>
     {% if errors.get(f) %}<div class="invalid-feedback">{{ errors[f] }}</div>{% endif %}</div>
   {% endfor %}
   <fieldset class="mb-3">
-    <legend class="form-label fs-6">Способ оплаты</legend>
+    <legend class="form-label fs-6">Спосіб оплати</legend>
     {% for key, p in payments.items() %}
     <div class="form-check">
       <input class="form-check-input" type="radio" name="payment" id="pay-{{ key }}" value="{{ key }}" {% if not p.enabled %}disabled{% elif key == payment %}checked{% endif %}>
@@ -28,10 +28,10 @@
     {% endfor %}
     {% if errors.get('payment') %}<div class="text-danger small mt-1">{{ errors['payment'] }}</div>{% endif %}
   </fieldset>
-  <div class="mb-3"><label class="form-label" for="comment">Комментарий</label>
+  <div class="mb-3"><label class="form-label" for="comment">Коментар</label>
     <textarea class="form-control{% if errors.get('comment') %} is-invalid{% endif %}" id="comment" name="comment" rows="3">{{ v.get('comment', '') }}</textarea>
     {% if errors.get('comment') %}<div class="invalid-feedback">{{ errors['comment'] }}</div>{% endif %}</div>
-  <button class="btn btn-danger btn-lg">Отправить заказ</button>
+  <button class="btn btn-danger btn-lg">Надіслати замовлення</button>
 </form>
 {% endif %}
 {% endblock %}

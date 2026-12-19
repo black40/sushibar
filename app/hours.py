@@ -2,10 +2,10 @@
 import re
 from datetime import timedelta
 
-DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
-DAYS_ACC = ["в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу", "в воскресенье"]
-DAYS_NEXT = ["в следующий понедельник", "в следующий вторник", "в следующую среду", "в следующий четверг",
-             "в следующую пятницу", "в следующую субботу", "в следующее воскресенье"]
+DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "нд"]
+DAYS_ACC = ["у понеділок", "у вівторок", "у середу", "у четвер", "у п'ятницю", "у суботу", "у неділю"]
+DAYS_NEXT = ["наступного понеділка", "наступного вівторка", "наступної середи", "наступного четверга",
+             "наступної п'ятниці", "наступної суботи", "наступної неділі"]
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -40,10 +40,11 @@ def next_open(hours: dict, now) -> str | None:
         day = hours.get(str(d))
         if not day or (off == 0 and to_min(day[0]) <= cur):
             continue
+        at = "об" if day[0].startswith("11:") else "о"  # милозвучність: «об 11:00», «о 10:00»
         if off <= 1:
-            return f"{'сегодня' if off == 0 else 'завтра'} в {day[0]}"
+            return f"{'сьогодні' if off == 0 else 'завтра'} {at} {day[0]}"
         date = (now + timedelta(days=off)).strftime("%d.%m")  # дата, щоб не плутати «цю» й «наступну» суботу
-        return f"{DAYS_NEXT[d] if off == 7 else DAYS_ACC[d]}, {date}, в {day[0]}"
+        return f"{DAYS_NEXT[d] if off == 7 else DAYS_ACC[d]}, {date}, {at} {day[0]}"
     return None
 
 
@@ -51,14 +52,14 @@ def closed_message(hours: dict, now) -> str | None:
     if is_open(hours, now):
         return None
     nxt = next_open(hours, now)
-    return f"Сейчас мы закрыты. Откроемся {nxt}." if nxt else "Сейчас мы закрыты."
+    return f"Зараз ми зачинені. Відкриємося {nxt}." if nxt else "Зараз ми зачинені."
 
 
 def lines(hours: dict) -> list[str]:
-    """Стислий опис для футера: «пн–чт 11:00–22:00 · пт–сб 11:00–23:30 · вс выходной»."""
+    """Стислий опис для футера: «пн–чт 11:00–22:00 · пт–сб 11:00–23:30 · нд вихідний»."""
     if not hours:
         return []
-    txt = [("выходной" if not hours.get(str(d)) else f"{hours[str(d)][0]}–{hours[str(d)][1]}") for d in range(7)]
+    txt = [("вихідний" if not hours.get(str(d)) else f"{hours[str(d)][0]}–{hours[str(d)][1]}") for d in range(7)]
     out, i = [], 0
     while i < 7:
         j = i

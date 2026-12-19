@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Мои заказы — {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Мої замовлення — {{ config.SITE_NAME }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<h1 class="h2 mb-3">Мои заказы</h1>
-{% if not orders %}<p>В этом браузере пока нет заказов.</p><a href="/">← К меню</a>
+<h1 class="h2 mb-3">Мої замовлення</h1>
+{% if not orders %}<p>У цьому браузері поки немає замовлень.</p><a href="/">← До меню</a>
 {% else %}
 <div class="list-group col-lg-6">
   {% for o in orders %}

@@ -1,31 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Корзина — {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Кошик — {{ config.SITE_NAME }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<h1 class="h2 mb-3">Корзина</h1>
+<h1 class="h2 mb-3">Кошик</h1>
 {% if not lines %}
-<p>Корзина пуста.</p><a href="/">← К меню</a>
+<p>Кошик порожній.</p><a href="/">← До меню</a>
 {% else %}
 {% for d, q in lines %}
 <div class="d-flex align-items-center gap-3 border-bottom py-2">
   <div class="flex-grow-1"><div class="fw-semibold">{{ d.name }}</div><div class="small text-body-secondary">{{ d.price|price }}</div></div>
   {% for act, label, cls in [("dec", "−", "btn-outline-secondary"), ("inc", "+", "btn-outline-secondary")] %}
     {% if act == "inc" %}<span>{{ q }}</span>{% endif %}
-    <form method="post" action="/cart/{{ d.id }}/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm {{ cls }}" aria-label="{{ act }}">{{ label }}</button></form>
+    <form method="post" action="/cart/{{ d.id }}/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm {{ cls }}" aria-label="{{ 'Зменшити' if act == 'dec' else 'Збільшити' }}">{{ label }}</button></form>
   {% endfor %}
   <span class="fw-bold">{{ (d.price * q)|price }}</span>
-  <form method="post" action="/cart/{{ d.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm btn-outline-danger" aria-label="Удалить">✕</button></form>
+  <form method="post" action="/cart/{{ d.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm btn-outline-danger" aria-label="Видалити">✕</button></form>
 </div>
 {% endfor %}
-<p class="mb-1 mt-3">Блюда: {{ subtotal|price }}</p>
-{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "бесплатно" }}</p>{% endif %}
-{% if free_hint %}<p class="small text-body-secondary">Добавьте ещё на {{ free_hint|price }}, и доставка будет бесплатной.</p>{% endif %}
-<p class="fs-4 fw-bold">Итого: {{ total|price }}</p>
+<p class="mb-1 mt-3">Страви: {{ subtotal|price }}</p>
+{% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "безкоштовно" }}</p>{% endif %}
+{% if free_hint %}<p class="small text-body-secondary">Додайте ще на {{ free_hint|price }}, і доставка буде безкоштовною.</p>{% endif %}
+<p class="fs-4 fw-bold">Разом: {{ total|price }}</p>
 {% if blocker %}<div class="alert alert-warning col-lg-6">{{ blocker }}</div>{% endif %}
 <div class="d-flex flex-wrap align-items-center gap-2">
-  {% if blocker %}<button class="btn btn-danger btn-lg" disabled>Заказать</button>
-  {% else %}<a class="btn btn-danger btn-lg" href="/checkout">Заказать</a>{% endif %}
-  <form method="post" action="/cart/clear"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-outline-secondary">Очистить корзину</button></form>
+  {% if blocker %}<button class="btn btn-danger btn-lg" disabled>Замовити</button>
+  {% else %}<a class="btn btn-danger btn-lg" href="/checkout">Замовити</a>{% endif %}
+  <form method="post" action="/cart/clear"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-outline-secondary">Очистити кошик</button></form>
 </div>
 {% endif %}
 {% endblock %}

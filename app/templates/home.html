@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{{ config.SITE_NAME }} — меню: суши и роллы с доставкой{% endblock %}
+{% block title %}{{ config.SITE_NAME }} — меню: суші та роли з доставкою{% endblock %}
 {% block content %}
 {% if closed_msg %}<div class="alert alert-warning">{{ closed_msg }}</div>{% endif %}
-{% if not groups %}<p class="lead">Меню скоро появится.</p>{% endif %}
+{% if not groups %}<p class="lead">Меню скоро з'явиться.</p>{% endif %}
 {% for cat, dishes in groups %}
 <h2 class="mt-5 mb-3" id="cat-{{ cat.id }}">{{ cat.name }}</h2>
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
@@ -11,13 +11,13 @@
     {% if d.has_photo %}<div class="ratio ratio-4x3 mb-2"><img src="/media/{{ d.id }}" alt="{{ d.name }}" loading="lazy" class="object-fit-cover rounded"></div>{% endif %}
     <h3 class="h5">{{ d.name }}</h3>
     {% if d.description %}<p>{{ d.description }}</p>{% endif %}
-    {% if d.ingredients %}<p class="small text-body-secondary">Состав: {{ d.ingredients }}</p>{% endif %}
+    {% if d.ingredients %}<p class="small text-body-secondary">Склад: {{ d.ingredients }}</p>{% endif %}
     <div class="d-flex justify-content-between align-items-center mt-auto">
       <span class="price fw-bold fs-5">{{ d.price|price }}</span>
       <form method="post" action="/cart/{{ d.id }}/add">
         <input type="hidden" name="csrf" value="{{ csrf(request) }}">
         <input type="hidden" name="next" value="{{ request.url.path }}#dish-{{ d.id }}">
-        <button class="btn btn-danger btn-sm">В корзину</button>
+        <button class="btn btn-danger btn-sm">У кошик</button>
       </form>
     </div>
   </div></div>

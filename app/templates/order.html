@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Заказ №{{ order.id }} — {{ config.SITE_NAME }}{% endblock %}
+{% block title %}Замовлення №{{ order.id }} — {{ config.SITE_NAME }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex"><meta http-equiv="refresh" content="30">{% endblock %}
 {% block content %}
-<h1 class="h2 mb-1">Заказ №{{ order.id }}</h1>
-<p class="text-body-secondary">{{ order.created_at.strftime("%d.%m.%Y %H:%M") }}. Спасибо! Мы свяжемся с вами по телефону {{ order.phone }}.</p>
+<h1 class="h2 mb-1">Замовлення №{{ order.id }}</h1>
+<p class="text-body-secondary">{{ order.created_at.strftime("%d.%m.%Y %H:%M") }}. Дякуємо! Ми зв'яжемося з вами за номером {{ order.phone }}.</p>
 {% if order.status == "cancelled" %}
-<div class="alert alert-danger">Заказ отменён.{% if config.PHONE %} Если это ошибка, позвоните нам: <a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>.{% endif %}</div>
+<div class="alert alert-danger">Замовлення скасовано.{% if config.PHONE %} Якщо це помилка, зателефонуйте нам: <a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>.{% endif %}</div>
 {% else %}
 {% set cur = steps.index(order.status) %}
 <ol class="list-group mb-4 col-lg-6">
@@ -16,12 +16,12 @@
   {% endfor %}
 </ol>
 {% endif %}
-<h2 class="h5">Состав заказа</h2>
+<h2 class="h5">Склад замовлення</h2>
 <ul class="list-unstyled">{% for i in order.items %}<li>{{ i.dish_name }} × {{ i.qty }} — {{ (i.price * i.qty)|price }}</li>{% endfor %}</ul>
 {% if order.delivery %}<p class="mb-1">Доставка: {{ order.delivery|price }}</p>{% endif %}
-<p class="fs-5 fw-bold">Итого: {{ order.total|price }}</p>
-<p class="small text-body-secondary mb-1">Адрес: {{ order.address }}</p>
+<p class="fs-5 fw-bold">Разом: {{ order.total|price }}</p>
+<p class="small text-body-secondary mb-1">Адреса: {{ order.address }}</p>
 <p class="small text-body-secondary">Оплата: {{ order.payment|pay_label }}</p>
-<p class="small text-body-secondary">Страница обновляется сама каждые 30 секунд. Сохраните эту ссылку, чтобы вернуться к заказу позже.</p>
-<a href="/">← К меню</a>
+<p class="small text-body-secondary">Сторінка оновлюється сама кожні 30 секунд. Збережіть це посилання, щоб повернутися до замовлення пізніше.</p>
+<a href="/">← До меню</a>
 {% endblock %}

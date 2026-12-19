@@ -1,9 +1,9 @@
 """Способи оплати. Щоб увімкнути онлайн-оплату пізніше, змініть "enabled" на True й підключіть платіжний сервіс."""
 
 PAYMENTS = {
-    "cash": {"label": "Наличными при получении", "short": "Готівка", "enabled": True},
-    "card": {"label": "Картой при получении", "short": "Картка кур'єру", "enabled": True},
-    "online": {"label": "Онлайн-оплата", "short": "Онлайн", "enabled": False, "note": "временно недоступна"},
+    "cash": {"label": "Готівкою при отриманні", "short": "Готівка", "enabled": True},
+    "card": {"label": "Карткою при отриманні", "short": "Картка кур'єру", "enabled": True},
+    "online": {"label": "Онлайн-оплата", "short": "Онлайн", "enabled": False, "note": "тимчасово недоступна"},
 }
 DEFAULT = "cash"
 

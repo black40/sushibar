@@ -17,7 +17,7 @@
     const paint = () => {
       const dark = root.getAttribute("data-bs-theme") === "dark";
       btn.textContent = dark ? "☀" : "☾";
-      btn.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+      btn.setAttribute("aria-label", dark ? "Увімкнути світлу тему" : "Увімкнути темну тему");
       btn.title = btn.getAttribute("aria-label");
       btn.hidden = false;
     };

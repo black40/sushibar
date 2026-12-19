@@ -7,11 +7,11 @@
 <form method="post" action="/admin/settings" class="col-lg-7">
   <input type="hidden" name="csrf" value="{{ csrf(request) }}">
   <h2 class="h5">Замовлення й доставка</h2>
-  <div class="mb-3"><label class="form-label" for="min_order">Мінімальна сума замовлення, zł (0 — без обмеження)</label>
+  <div class="mb-3"><label class="form-label" for="min_order">Мінімальна сума замовлення, грн (0 — без обмеження)</label>
     <input class="form-control" id="min_order" name="min_order" type="number" step="0.01" min="0" value="{{ '%g' % cfg.min_order }}"></div>
-  <div class="mb-3"><label class="form-label" for="delivery_fee">Вартість доставки, zł (0 — безкоштовна)</label>
+  <div class="mb-3"><label class="form-label" for="delivery_fee">Вартість доставки, грн (0 — безкоштовна)</label>
     <input class="form-control" id="delivery_fee" name="delivery_fee" type="number" step="0.01" min="0" value="{{ '%g' % cfg.delivery_fee }}"></div>
-  <div class="mb-4"><label class="form-label" for="free_from">Безкоштовна доставка від суми, zł (0 — не діє)</label>
+  <div class="mb-4"><label class="form-label" for="free_from">Безкоштовна доставка від суми, грн (0 — не діє)</label>
     <input class="form-control" id="free_from" name="free_from" type="number" step="0.01" min="0" value="{{ '%g' % cfg.free_from }}"></div>
 
   <h2 class="h5">Години роботи</h2>

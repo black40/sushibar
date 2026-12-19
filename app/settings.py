@@ -65,8 +65,8 @@ def order_blocker(cfg: dict, subtotal: float) -> str | None:
     """Причина, чому зараз не можна оформити замовлення (або None)."""
     msg = closed_message(cfg)
     if msg:
-        return f"{msg} Оформить заказ можно, когда мы откроемся."
+        return f"{msg} Оформити замовлення можна, коли ми відкриємося."
     if cfg["min_order"] and subtotal < cfg["min_order"]:
-        return (f"Минимальная сумма заказа — {cfg['min_order']:g} zł. "
-                f"Добавьте ещё на {cfg['min_order'] - subtotal:g} zł.")
+        return (f"Мінімальна сума замовлення — {cfg['min_order']:g} грн. "
+                f"Додайте ще на {cfg['min_order'] - subtotal:g} грн.")
     return None

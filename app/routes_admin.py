@@ -267,12 +267,14 @@ def orders_page(request: Request, db: Session = Depends(get_db), tab: str = "act
 
 
 def norm_phone(phone: str) -> str:
-    """Лише цифри; без «00» та польського коду 48, щоб +48 123 456 789 і 123456789 були одним клієнтом."""
+    """Лише цифри у форматі 380XXXXXXXXX: +38 050 123 45 67, 0501234567 і 80501234567 — один клієнт."""
     d = re.sub(r"\D", "", phone or "")
     if d.startswith("00"):
         d = d[2:]
-    if d.startswith("48") and len(d) == 11:
-        d = d[2:]
+    if len(d) == 10 and d.startswith("0"):
+        d = "38" + d
+    elif len(d) == 11 and d.startswith("80"):
+        d = "3" + d
     return d
 
 
