@@ -4,3 +4,4 @@ sushi.db*
 .env
 backups/
 logs/
+*.zip
