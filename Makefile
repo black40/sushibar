@@ -20,7 +20,7 @@ run: check-env ## Запуск для розробки з автоперезап
 	uv run uvicorn app.main:app --reload --host $(HOST) --port $(PORT)
 
 prod: check-env ## Запуск без автоперезапуску
-	uv run uvicorn app.main:app --host $(HOST) --port $(PORT)
+	uv run uvicorn app.main:app --host $(HOST) --port $(PORT) --proxy-headers --forwarded-allow-ips=127.0.0.1
 
 secret: ## Згенерувати SECRET_KEY
 	@uv run python -c "import secrets; print(secrets.token_hex(32))"

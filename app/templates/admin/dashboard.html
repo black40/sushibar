@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}
+{% block title %}Адмін-панель{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Страви</h1>
+{% if not dishes %}<p>Поки що порожньо.</p>{% else %}
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Назва</th><th>Категорія</th><th>Ціна</th><th>Фото</th><th>На сайті</th></tr></thead>
+<tbody>{% for d in dishes %}<tr>
+  <td><a href="/admin/dish/{{ d.id }}">{{ d.name }}</a></td><td>{{ d.category.name }}</td><td>{{ d.price|price }}</td>
+  <td>{{ "так" if d.has_photo else "—" }}</td><td>{{ "так" if d.published else "ні" }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Вхід{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="col-md-5 mx-auto mt-5">
+  <h1 class="h3 mb-3">Вхід</h1>
+  {% if error %}<div class="alert alert-danger">Невірний пароль.</div>{% endif %}
+  <form method="post" action="/admin/login">
+    <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+    <input class="form-control mb-3" type="password" name="password" placeholder="Пароль" autocomplete="current-password" required autofocus>
+    <button class="btn btn-danger">Увійти</button>
+  </form>
+</div>
+{% endblock %}

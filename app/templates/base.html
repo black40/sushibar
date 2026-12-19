@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ config.SITE_NAME }}{% endblock %}</title>
+<meta name="description" content="{% block description %}Суши и роллы: свежие ингредиенты, быстрая доставка.{% endblock %}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+{% if config.SITE_URL %}<link rel="canonical" href="{{ config.SITE_URL }}{{ request.url.path }}">{% endif %}
+{% block robots %}{% endblock %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+{% block nav %}
+<header class="sticky-top bg-body border-bottom mb-4">
+  <div class="container d-flex justify-content-between align-items-center py-2">
+    <a class="fs-4 fw-bold text-body text-decoration-none" href="/">{{ config.SITE_NAME }}</a>
+    <a class="btn btn-outline-light btn-sm" href="/cart">Корзина ({{ cart_count }})</a>
+  </div>
+</header>
+{% endblock %}
+<main class="container pb-5">{% block content %}{% endblock %}</main>
+{% block footer %}
+<footer class="border-top py-4 small text-body-secondary"><div class="container d-flex flex-wrap justify-content-between gap-2">
+  <span>© {{ config.SITE_NAME }}</span>
+  {% if config.ADDRESS %}<span>{{ config.ADDRESS }}</span>{% endif %}
+  {% if config.PHONE %}<a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>{% endif %}
+</div></footer>
+{% endblock %}
+</body>
+</html>

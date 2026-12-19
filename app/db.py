@@ -25,3 +25,12 @@ class Base(DeclarativeBase):
 def get_db():
     with SessionLocal() as session:
         yield session
+
+
+def migrate():
+    """Створює таблиці й додає колонки, яких бракує в старій базі (до появи Alembic)."""
+    Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(orders)")}
+        if "status" not in cols:
+            conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'new'")

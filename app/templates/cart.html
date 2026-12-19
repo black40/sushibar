@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Корзина — {{ config.SITE_NAME }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1 class="h2 mb-3">Корзина</h1>
+{% if not lines %}
+<p>Корзина пуста.</p><a href="/">← К меню</a>
+{% else %}
+{% for d, q in lines %}
+<div class="d-flex align-items-center gap-3 border-bottom py-2">
+  <div class="flex-grow-1"><div class="fw-semibold">{{ d.name }}</div><div class="small text-body-secondary">{{ d.price|price }}</div></div>
+  {% for act, label, cls in [("dec", "−", "btn-outline-secondary"), ("inc", "+", "btn-outline-secondary")] %}
+    {% if act == "inc" %}<span>{{ q }}</span>{% endif %}
+    <form method="post" action="/cart/{{ d.id }}/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm {{ cls }}" aria-label="{{ act }}">{{ label }}</button></form>
+  {% endfor %}
+  <span class="fw-bold">{{ (d.price * q)|price }}</span>
+  <form method="post" action="/cart/{{ d.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-sm btn-outline-danger" aria-label="Удалить">✕</button></form>
+</div>
+{% endfor %}
+<p class="fs-4 fw-bold mt-3">Итого: {{ total|price }}</p>
+<div class="d-flex flex-wrap align-items-center gap-2">
+  <a class="btn btn-danger btn-lg" href="/checkout">Заказать</a>
+  <form method="post" action="/cart/clear"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-outline-secondary">Очистить корзину</button></form>
+</div>
+{% endif %}
+{% endblock %}

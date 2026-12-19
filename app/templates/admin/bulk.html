@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% block title %}Групове завантаження{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Групове завантаження фото</h1>
+<p>Назва страви береться з імені файлу (до 50 файлів за раз). Ціну й опис вказують пізніше в редагуванні.</p>
+{% for e in errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+<form method="post" enctype="multipart/form-data" action="/admin/bulk" class="col-lg-7">
+  <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  <div class="mb-3"><label class="form-label" for="category">Категорія</label>
+    <input class="form-control" id="category" name="category" list="cats" required>
+    <datalist id="cats">{% for c in cats %}<option value="{{ c }}">{% endfor %}</datalist></div>
+  <div class="mb-3"><label class="form-label" for="files">Фото</label>
+    <input class="form-control" id="files" name="files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" required></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="published" name="published"><label class="form-check-label" for="published">Показувати на сайті одразу</label></div>
+  <button class="btn btn-danger">Завантажити</button>
+</form>
+{% endblock %}
