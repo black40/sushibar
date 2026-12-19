@@ -20,7 +20,8 @@
 <ul class="list-unstyled">{% for i in order.items %}<li>{{ i.dish_name }} × {{ i.qty }} — {{ (i.price * i.qty)|price }}</li>{% endfor %}</ul>
 {% if order.delivery %}<p class="mb-1">Доставка: {{ order.delivery|price }}</p>{% endif %}
 <p class="fs-5 fw-bold">Итого: {{ order.total|price }}</p>
-<p class="small text-body-secondary">Адрес: {{ order.address }}</p>
+<p class="small text-body-secondary mb-1">Адрес: {{ order.address }}</p>
+<p class="small text-body-secondary">Оплата: {{ order.payment|pay_label }}</p>
 <p class="small text-body-secondary">Страница обновляется сама каждые 30 секунд. Сохраните эту ссылку, чтобы вернуться к заказу позже.</p>
 <a href="/">← К меню</a>
 {% endblock %}

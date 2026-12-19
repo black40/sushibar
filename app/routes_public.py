@@ -11,6 +11,7 @@ from .cart import get_cart, save_cart
 from .db import get_db
 from .models import Category, Dish, Order, OrderItem
 from .notify import notify
+from .payments import DEFAULT as DEFAULT_PAYMENT, PAYMENTS, is_available, label as pay_label
 from .security import RateLimiter, client_ip, csrf_form, safe_next
 from .templating import render
 
@@ -99,7 +100,7 @@ def checkout_page(request: Request, db: Session = Depends(get_db)):
     p = pricing(request, db)
     if not p["lines"]:
         return RedirectResponse("/cart", 303)
-    return render(request, "checkout.html", **p, v={}, errors={})
+    return render(request, "checkout.html", **p, v={}, errors={}, payments=PAYMENTS, payment=DEFAULT_PAYMENT)
 
 
 @router.post("/checkout")
@@ -121,9 +122,13 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
         errors["address"] = "Укажите адрес доставки."
     if len(v["comment"]) > 500:
         errors["comment"] = "Комментарий не длиннее 500 символов."
+    payment = str(form.get("payment") or "")
+    if not is_available(payment):  # недоступний або підроблений спосіб оплати
+        errors["payment"] = "Выберите способ оплаты."
     if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
-        return render(request, "checkout.html", 422, **p, v=v, errors=errors)
-    order = Order(**v, total=p["total"], delivery=p["fee"],
+        return render(request, "checkout.html", 422, **p, v=v, errors=errors, payments=PAYMENTS,
+                      payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT)
+    order = Order(**v, total=p["total"], delivery=p["fee"], payment=payment,
                   items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in p["lines"]])
     db.add(order)
     db.commit()
@@ -132,6 +137,7 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
     text = f"Новый заказ #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
+    text += f"Оплата: {pay_label(payment)}\n"
     if p["fee"]:
         text += f"Доставка: {p['fee']:g} zł\n"
     text += f"Итого: {p['total']:g} zł" + (f"\nКомментарий: {v['comment']}" if v["comment"] else "")

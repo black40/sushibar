@@ -2,13 +2,15 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from . import config
-from . import hours as hrs, menu, settings
+from . import hours as hrs, menu, payments, settings
 from .cart import get_cart
 from .db import BASE
 from .security import csrf_token
 
 templates = Jinja2Templates(directory=BASE / "app" / "templates")
 templates.env.filters["price"] = lambda v: f"{v:g} zł"
+templates.env.filters["pay_label"] = payments.label
+templates.env.filters["pay_short"] = payments.short
 templates.env.globals.update(csrf=csrf_token, config=config)
 
 

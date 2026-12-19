@@ -18,6 +18,16 @@
     <input class="form-control{% if errors.get(f) %} is-invalid{% endif %}" id="{{ f }}" name="{{ f }}" value="{{ v.get(f, '') }}" autocomplete="{{ ac }}" required>
     {% if errors.get(f) %}<div class="invalid-feedback">{{ errors[f] }}</div>{% endif %}</div>
   {% endfor %}
+  <fieldset class="mb-3">
+    <legend class="form-label fs-6">Способ оплаты</legend>
+    {% for key, p in payments.items() %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="payment" id="pay-{{ key }}" value="{{ key }}" {% if not p.enabled %}disabled{% elif key == payment %}checked{% endif %}>
+      <label class="form-check-label{% if not p.enabled %} text-body-secondary{% endif %}" for="pay-{{ key }}">{{ p.label }}{% if not p.enabled %} — {{ p.note }}{% endif %}</label>
+    </div>
+    {% endfor %}
+    {% if errors.get('payment') %}<div class="text-danger small mt-1">{{ errors['payment'] }}</div>{% endif %}
+  </fieldset>
   <div class="mb-3"><label class="form-label" for="comment">Комментарий</label>
     <textarea class="form-control{% if errors.get('comment') %} is-invalid{% endif %}" id="comment" name="comment" rows="3">{{ v.get('comment', '') }}</textarea>
     {% if errors.get('comment') %}<div class="invalid-feedback">{{ errors['comment'] }}</div>{% endif %}</div>
