@@ -31,6 +31,16 @@
   <div class="mb-3"><label class="form-label" for="comment">Коментар</label>
     <textarea class="form-control{% if errors.get('comment') %} is-invalid{% endif %}" id="comment" name="comment" rows="3">{{ v.get('comment', '') }}</textarea>
     {% if errors.get('comment') %}<div class="invalid-feedback">{{ errors['comment'] }}</div>{% endif %}</div>
+  <div class="form-check mb-2">
+    <input class="form-check-input{% if errors.get('accept_terms') %} is-invalid{% endif %}" type="checkbox" id="accept_terms" name="accept_terms" required>
+    <label class="form-check-label" for="accept_terms">Я ознайомився(-лась) з <a href="/delivery" target="_blank" rel="noopener">умовами доставки й оплати</a></label>
+    {% if errors.get('accept_terms') %}<div class="invalid-feedback">{{ errors['accept_terms'] }}</div>{% endif %}
+  </div>
+  <div class="form-check mb-3">
+    <input class="form-check-input{% if errors.get('accept_privacy') %} is-invalid{% endif %}" type="checkbox" id="accept_privacy" name="accept_privacy" required>
+    <label class="form-check-label" for="accept_privacy">Я погоджуюся на обробку моїх персональних даних (ім'я, телефон, адреса) для виконання замовлення відповідно до <a href="/privacy" target="_blank" rel="noopener">Політики конфіденційності</a></label>
+    {% if errors.get('accept_privacy') %}<div class="invalid-feedback">{{ errors['accept_privacy'] }}</div>{% endif %}
+  </div>
   <button class="btn btn-danger btn-lg">Надіслати замовлення</button>
 </form>
 {% endif %}

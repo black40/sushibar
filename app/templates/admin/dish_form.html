@@ -11,6 +11,7 @@
   <div class="mb-3"><label class="form-label" for="name">Назва</label><input class="form-control" id="name" name="name" value="{{ v.get('name', '') }}" required></div>
   <div class="mb-3"><label class="form-label" for="description">Опис</label><textarea class="form-control" id="description" name="description" rows="3">{{ v.get('description', '') }}</textarea></div>
   <div class="mb-3"><label class="form-label" for="ingredients">Склад</label><textarea class="form-control" id="ingredients" name="ingredients" rows="3">{{ v.get('ingredients', '') }}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="allergens">Алергени (через кому, наприклад: риба, соя, кунжут)</label><input class="form-control" id="allergens" name="allergens" maxlength="200" value="{{ v.get('allergens', '') }}"></div>
   <div class="mb-3"><label class="form-label" for="price">Ціна, грн</label><input class="form-control" id="price" name="price" type="number" step="0.01" min="0" value="{{ v.get('price', 0) }}"></div>
   <div class="mb-3"><label class="form-label" for="photo">Фото (JPEG, PNG, WebP, GIF, до 5 МБ){% if dish and dish.has_photo %} — вже є, залиште порожнім, щоб не міняти{% endif %}</label>
     <input class="form-control" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>

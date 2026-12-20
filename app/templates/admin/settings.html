@@ -24,6 +24,14 @@
     <div class="col-12 col-sm-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="closed_{{ r.i }}" name="closed_{{ r.i }}" {% if r.closed %}checked{% endif %}><label class="form-check-label" for="closed_{{ r.i }}">Вихідний</label></div></div>
   </div>
   {% endfor %}
+  <h2 class="h5 mt-4">Дані продавця (ФОП)</h2>
+  <p class="small text-body-secondary">Показуються в підвалі сайту й на юридичних сторінках (<a href="/privacy" target="_blank" rel="noopener">політика конфіденційності</a>, <a href="/delivery" target="_blank" rel="noopener">доставка й оплата</a>, <a href="/allergens" target="_blank" rel="noopener">алергени</a>). Тексти цих сторінок є чернетками: перед запуском їх має переглянути юрист.</p>
+  <div class="mb-3"><label class="form-label" for="seller_name">ПІБ ФОП</label><input class="form-control" id="seller_name" name="seller_name" maxlength="200" value="{{ cfg.seller.name }}"></div>
+  <div class="mb-3"><label class="form-label" for="seller_tax_id">РНОКПП (або ЄДРПОУ)</label><input class="form-control" id="seller_tax_id" name="seller_tax_id" maxlength="200" value="{{ cfg.seller.tax_id }}"></div>
+  <div class="mb-3"><label class="form-label" for="seller_address">Адреса (місце провадження діяльності)</label><input class="form-control" id="seller_address" name="seller_address" maxlength="200" value="{{ cfg.seller.address }}"></div>
+  <div class="mb-3"><label class="form-label" for="seller_email">E-mail для звернень клієнтів</label><input class="form-control" id="seller_email" name="seller_email" type="email" maxlength="200" value="{{ cfg.seller.email }}"></div>
+  <div class="mb-3"><label class="form-label" for="retention">Термін зберігання даних замовлень (наприклад: 3 роки)</label><input class="form-control" id="retention" name="retention" maxlength="200" value="{{ cfg.retention }}"><div class="form-text">Уточніть термін у бухгалтера.</div></div>
+
   <button class="btn btn-danger mt-3">Зберегти</button>
 </form>
 {% endblock %}

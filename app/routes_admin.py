@@ -69,7 +69,7 @@ def cat_names(db: Session):
 
 
 def parse_dish(form):
-    v = {k: str(form.get(k) or "").strip() for k in ("category", "name", "description", "ingredients")}
+    v = {k: str(form.get(k) or "").strip() for k in ("category", "name", "description", "ingredients", "allergens")}
     v["published"] = form.get("published") == "on"
     errors = []
     try:
@@ -81,7 +81,7 @@ def parse_dish(form):
         errors.append("Невірна ціна")
     if not v["category"] or not v["name"]:
         errors.append("Категорія і назва обов'язкові")
-    if len(v["category"]) > 80 or len(v["name"]) > 120:
+    if len(v["category"]) > 80 or len(v["name"]) > 120 or len(v["allergens"]) > 200:
         errors.append("Занадто довга назва чи категорія")
     return v, errors
 
@@ -137,7 +137,7 @@ async def dish_create(request: Request, db: Session = Depends(get_db)):
         return render(request, "admin/dish_form.html", 422, dish=None, v=v, errors=errors, cats=cat_names(db))
     data, ctype = photo or (None, None)
     db.add(Dish(category=get_category(db, v["category"]), name=v["name"], description=v["description"],
-                ingredients=v["ingredients"], price=v["price"], published=v["published"],
+                ingredients=v["ingredients"], allergens=v["allergens"], price=v["price"], published=v["published"],
                 photo=data, photo_type=ctype, has_photo=data is not None))
     db.commit()
     return RedirectResponse("/admin", 303)
@@ -146,7 +146,7 @@ async def dish_create(request: Request, db: Session = Depends(get_db)):
 @router.get("/dish/{dish_id}", response_class=HTMLResponse)
 def dish_edit(dish_id: int, request: Request, db: Session = Depends(get_db)):
     d = db.get(Dish, dish_id) or _404()
-    v = dict(category=d.category.name, name=d.name, description=d.description, ingredients=d.ingredients,
+    v = dict(category=d.category.name, name=d.name, description=d.description, ingredients=d.ingredients, allergens=d.allergens,
              price=d.price, published=d.published)
     return render(request, "admin/dish_form.html", dish=d, v=v, errors=[], cats=cat_names(db))
 
@@ -165,6 +165,7 @@ async def dish_update(dish_id: int, request: Request, db: Session = Depends(get_
         return render(request, "admin/dish_form.html", 422, dish=d, v=v, errors=errors, cats=cat_names(db))
     d.category = get_category(db, v["category"])
     d.name, d.description, d.ingredients = v["name"], v["description"], v["ingredients"]
+    d.allergens = v["allergens"]
     d.price, d.published = v["price"], v["published"]
     if photo:
         d.photo, d.photo_type = photo
@@ -377,11 +378,19 @@ async def settings_save(request: Request, db: Session = Depends(get_db)):
             errors.append(f"{label}: невірне число")
     hours, hour_errors = parse_form(form)
     errors += hour_errors
+    texts = {k: str(form.get(k) or "").strip()
+             for k in ("seller_name", "seller_tax_id", "seller_address", "seller_email", "retention")}
+    if any(len(t) > 200 for t in texts.values()):
+        errors.append("Текстові поля не довші за 200 символів")
+    if texts["seller_email"] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", texts["seller_email"]):
+        errors.append("Невірна електронна пошта")
+    seller = {"name": texts["seller_name"], "tax_id": texts["seller_tax_id"],
+              "address": texts["seller_address"], "email": texts["seller_email"]}
     if errors:
-        cfg = {**nums, "hours": hours}
+        cfg = {**nums, "hours": hours, "seller": seller, "retention": texts["retention"]}
         return render(request, "admin/settings.html", 422, cfg=cfg, rows=day_rows(form), errors=errors, saved=False,
                       tz=config.TIMEZONE, now=site_settings.now().strftime("%H:%M"))
-    site_settings.save(db, {**{k: f"{v:g}" for k, v in nums.items()}, "hours": json.dumps(hours)})
+    site_settings.save(db, {**{k: f"{v:g}" for k, v in nums.items()}, "hours": json.dumps(hours), **texts})
     log.info("settings saved")
     return RedirectResponse("/admin/settings?saved=1", 303)
 

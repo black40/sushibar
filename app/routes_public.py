@@ -21,6 +21,7 @@ checkout_limiter = RateLimiter(5, 600, "checkout")
 PHONE_RE = re.compile(r"^[+0-9 ()\-]{6,25}$")
 CLIENT_STATUS = {"new": "Прийнято", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
 STEPS = ["new", "cooking", "delivered"]
+LEGAL_DATE = "19.12.2026"  # змінюйте при редагуванні юридичних текстів
 
 
 def cart_lines(request: Request, db: Session):
@@ -125,6 +126,10 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     payment = str(form.get("payment") or "")
     if not is_available(payment):  # недоступний або підроблений спосіб оплати
         errors["payment"] = "Оберіть спосіб оплати."
+    if form.get("accept_terms") != "on":
+        errors["accept_terms"] = "Підтвердьте, що ознайомилися з умовами доставки й оплати."
+    if form.get("accept_privacy") != "on":
+        errors["accept_privacy"] = "Для оформлення замовлення потрібна згода на обробку персональних даних."
     if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
         return render(request, "checkout.html", 422, **p, v=v, errors=errors, payments=PAYMENTS,
                       payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT)
@@ -169,6 +174,21 @@ def my_orders(request: Request, db: Session = Depends(get_db)):
     return resp
 
 
+@router.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    return render(request, "legal/privacy.html", legal_date=LEGAL_DATE)
+
+
+@router.get("/delivery", response_class=HTMLResponse)
+def delivery(request: Request):
+    return render(request, "legal/delivery.html", legal_date=LEGAL_DATE, payments=PAYMENTS)
+
+
+@router.get("/allergens", response_class=HTMLResponse)
+def allergens(request: Request):
+    return render(request, "legal/allergens.html", legal_date=LEGAL_DATE)
+
+
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
     out = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order\n"
@@ -179,5 +199,6 @@ def robots():
 def sitemap():
     if not config.SITE_URL:
         raise HTTPException(404)
-    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{config.SITE_URL}/</loc></url></urlset>'
+    urls = "".join(f"<url><loc>{config.SITE_URL}{p}</loc></url>" for p in ("/", "/delivery", "/allergens", "/privacy"))
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(xml, media_type="application/xml")

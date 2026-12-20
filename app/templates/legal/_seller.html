@@ -1,0 +1,1 @@
+{% if seller.name %}ФОП {{ seller.name }}{% if seller.tax_id %}, РНОКПП {{ seller.tax_id }}{% endif %}{% if seller.address %}, {{ seller.address }}{% endif %}{% else %}ФОП (дані продавця ще не заповнено){% endif %}

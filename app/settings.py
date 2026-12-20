@@ -30,7 +30,10 @@ def load() -> dict:
             hours = {}
         _cache.update(t=time.monotonic(), v={
             "min_order": _num(raw.get("min_order")), "delivery_fee": _num(raw.get("delivery_fee")),
-            "free_from": _num(raw.get("free_from")), "hours": hours})
+            "free_from": _num(raw.get("free_from")), "hours": hours,
+            "seller": {"name": raw.get("seller_name", ""), "tax_id": raw.get("seller_tax_id", ""),
+                       "address": raw.get("seller_address", ""), "email": raw.get("seller_email", "")},
+            "retention": raw.get("retention") or "3 роки"})
     return _cache["v"]
 
 

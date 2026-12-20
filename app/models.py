@@ -23,6 +23,7 @@ class Dish(Base):
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text, default="")
     ingredients: Mapped[str] = mapped_column(Text, default="")
+    allergens: Mapped[str] = mapped_column(String(200), default="")
     price: Mapped[float] = mapped_column(default=0)
     published: Mapped[bool] = mapped_column(default=True)
     has_photo: Mapped[bool] = mapped_column(default=False)

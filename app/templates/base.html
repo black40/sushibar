@@ -38,11 +38,19 @@
 {% endblock %}
 <main class="container pb-5">{% block content %}{% endblock %}</main>
 {% block footer %}
-<footer class="border-top py-4 small text-body-secondary"><div class="container d-flex flex-wrap justify-content-between gap-2">
-  <span>© {{ config.SITE_NAME }}</span>
-  {% if config.ADDRESS %}<span>{{ config.ADDRESS }}</span>{% endif %}
-  {% if hours_lines %}<span>{{ hours_lines|join(" · ") }}</span>{% endif %}
-  {% if config.PHONE %}<a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>{% endif %}
+<footer class="border-top py-4 small text-body-secondary"><div class="container">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <span>© {{ config.SITE_NAME }}</span>
+    {% if config.ADDRESS %}<span>{{ config.ADDRESS }}</span>{% endif %}
+    {% if hours_lines %}<span>{{ hours_lines|join(" · ") }}</span>{% endif %}
+    {% if config.PHONE %}<a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>{% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-3 mt-2">
+    <a class="link-secondary" href="/delivery">Доставка й оплата</a>
+    <a class="link-secondary" href="/allergens">Склад і алергени</a>
+    <a class="link-secondary" href="/privacy">Політика конфіденційності</a>
+  </div>
+  {% if seller.name %}<p class="mt-2 mb-0">ФОП {{ seller.name }}{% if seller.tax_id %}, РНОКПП {{ seller.tax_id }}{% endif %}{% if seller.address %}, {{ seller.address }}{% endif %}{% if seller.email %}, <a class="link-secondary" href="mailto:{{ seller.email }}">{{ seller.email }}</a>{% endif %}</p>{% endif %}
 </div></footer>
 {% endblock %}
 </body>

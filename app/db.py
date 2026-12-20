@@ -44,3 +44,6 @@ def migrate():
             for (oid,) in conn.exec_driver_sql("SELECT id FROM orders").fetchall():
                 conn.exec_driver_sql("UPDATE orders SET token=? WHERE id=?", (secrets.token_urlsafe(16), oid))
             conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_orders_token ON orders(token)")
+        dish_cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(dishes)")}
+        if "allergens" not in dish_cols:
+            conn.exec_driver_sql("ALTER TABLE dishes ADD COLUMN allergens VARCHAR(200) NOT NULL DEFAULT ''")

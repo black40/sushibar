@@ -1,0 +1,1 @@
+{% if seller.email %}<a href="mailto:{{ seller.email }}">{{ seller.email }}</a>{% if config.PHONE %}, {% endif %}{% endif %}{% if config.PHONE %}<a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>{% endif %}{% if not seller.email and not config.PHONE %}за контактами, вказаними на сайті{% endif %}

@@ -11,7 +11,8 @@
     {% if d.has_photo %}<div class="ratio ratio-4x3 mb-2"><img src="/media/{{ d.id }}" alt="{{ d.name }}" loading="lazy" class="object-fit-cover rounded"></div>{% endif %}
     <h3 class="h5">{{ d.name }}</h3>
     {% if d.description %}<p>{{ d.description }}</p>{% endif %}
-    {% if d.ingredients %}<p class="small text-body-secondary">Склад: {{ d.ingredients }}</p>{% endif %}
+    {% if d.ingredients %}<p class="small text-body-secondary mb-1">Склад: {{ d.ingredients }}</p>{% endif %}
+    {% if d.allergens %}<p class="small text-body-secondary">Алергени: {{ d.allergens }}</p>{% endif %}
     <div class="d-flex justify-content-between align-items-center mt-auto">
       <span class="price fw-bold fs-5">{{ d.price|price }}</span>
       <form method="post" action="/cart/{{ d.id }}/add">

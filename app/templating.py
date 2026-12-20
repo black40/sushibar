@@ -27,6 +27,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
     ctx.setdefault("has_orders", bool(request.session.get("orders")))
     ctx.setdefault("nav_cats", menu.nav_categories())
     cfg = settings.load()
+    ctx.setdefault("cfg", cfg)
+    ctx.setdefault("seller", cfg["seller"])
     ctx.setdefault("closed_msg", settings.closed_message(cfg))
     ctx.setdefault("hours_lines", hrs.lines(cfg["hours"]))
     return templates.TemplateResponse(request, name, ctx, status_code=status)
