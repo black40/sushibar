@@ -14,10 +14,11 @@ from starlette.datastructures import UploadFile
 
 from . import config
 from . import settings as site_settings
+from .banners import KINDS, parse_form as parse_banner
 from .db import get_db
 from .hours import DAYS, parse_form
 from .images import process_photo
-from .models import Category, Dish, Order
+from .models import Banner, Category, Dish, Order
 from .security import RateLimiter, client_ip, csrf_form, require_admin, safe_next
 from .templating import render
 
@@ -46,7 +47,7 @@ def sniff(data: bytes) -> str | None:
     return None
 
 
-async def read_photo(f):
+async def read_photo(f, max_side: int = 1000):
     if not isinstance(f, UploadFile) or not f.filename:
         return None
     data = await f.read()
@@ -55,7 +56,7 @@ async def read_photo(f):
     if not sniff(data):
         raise ValueError(f"Файл «{f.filename}»: дозволені лише JPEG, PNG, WebP, GIF")
     try:
-        return await run_in_threadpool(process_photo, data)
+        return await run_in_threadpool(process_photo, data, max_side)
     except ValueError:
         raise ValueError(f"Файл «{f.filename}»: не вдалося прочитати зображення")
 
@@ -265,6 +266,80 @@ def orders_page(request: Request, db: Session = Depends(get_db), tab: str = "act
     return render(request, "admin/orders.html", orders=orders, statuses=STATUSES, tab=tab, q=q, page=page,
                   pages=pages, found=found, counts=counts, link=link, sort_link=sort_link, arrow=arrow,
                   tab_link=lambda t: f"/admin/orders?tab={t}", current=link(page=page))
+
+
+@router.get("/banners", response_class=HTMLResponse)
+def banners_page(request: Request, db: Session = Depends(get_db)):
+    banners = db.scalars(select(Banner).order_by(Banner.kind, Banner.position, Banner.id)).all()
+    return render(request, "admin/banners.html", banners=banners, kinds=KINDS)
+
+
+@router.get("/banner/new", response_class=HTMLResponse)
+def banner_new(request: Request, kind: str = "promo"):
+    v = {"kind": kind if kind in KINDS else "promo", "published": True, "position": 0}
+    return render(request, "admin/banner_form.html", banner=None, v=v, errors=[], kinds=KINDS)
+
+
+@router.post("/banner")
+async def banner_create(request: Request, db: Session = Depends(get_db)):
+    form = await csrf_form(request)
+    v, errors = parse_banner(form)
+    image = None
+    try:
+        image = await read_photo(form.get("image"), max_side=1600)
+    except ValueError as e:
+        errors.append(str(e))
+    if errors:
+        return render(request, "admin/banner_form.html", 422, banner=None, v=v, errors=errors, kinds=KINDS)
+    data, ctype = image or (None, None)
+    b = Banner(**v, image=data, image_type=ctype, has_image=data is not None)
+    db.add(b)
+    db.commit()
+    log.info("banner created id=%s kind=%s", b.id, b.kind)
+    return RedirectResponse("/admin/banners", 303)
+
+
+@router.get("/banner/{banner_id}", response_class=HTMLResponse)
+def banner_edit(banner_id: int, request: Request, db: Session = Depends(get_db)):
+    b = db.get(Banner, banner_id) or _404()
+    v = {k: getattr(b, k) for k in ("kind", "title", "text", "button_text", "link", "position", "published")}
+    return render(request, "admin/banner_form.html", banner=b, v=v, errors=[], kinds=KINDS)
+
+
+@router.post("/banner/{banner_id}")
+async def banner_update(banner_id: int, request: Request, db: Session = Depends(get_db)):
+    b = db.get(Banner, banner_id) or _404()
+    form = await csrf_form(request)
+    v, errors = parse_banner(form)
+    image = None
+    try:
+        image = await read_photo(form.get("image"), max_side=1600)
+    except ValueError as e:
+        errors.append(str(e))
+    if errors:
+        return render(request, "admin/banner_form.html", 422, banner=b, v=v, errors=errors, kinds=KINDS)
+    for k, val in v.items():
+        setattr(b, k, val)
+    if image:
+        b.image, b.image_type = image
+        b.has_image, b.version = True, b.version + 1
+    elif form.get("remove_image") == "on" and b.has_image:
+        b.image, b.image_type, b.has_image, b.version = None, None, False, b.version + 1
+    db.commit()
+    log.info("banner updated id=%s", b.id)
+    return RedirectResponse("/admin/banners", 303)
+
+
+@router.post("/banner/{banner_id}/delete")
+async def banner_delete(banner_id: int, request: Request, db: Session = Depends(get_db)):
+    form = await csrf_form(request)
+    b = db.get(Banner, banner_id) or _404()
+    if form.get("confirm") == "on":
+        db.delete(b)
+        db.commit()
+        log.info("banner deleted id=%s", banner_id)
+        return RedirectResponse("/admin/banners", 303)
+    return RedirectResponse(f"/admin/banner/{banner_id}", 303)
 
 
 def norm_phone(phone: str) -> str:

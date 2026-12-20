@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import config, settings
 from .cart import get_cart, save_cart
 from .db import get_db
-from .models import Category, Dish, Order, OrderItem
+from .models import Banner, Category, Dish, Order, OrderItem
 from .notify import notify
 from .payments import DEFAULT as DEFAULT_PAYMENT, PAYMENTS, is_available, label as pay_label
 from .security import RateLimiter, client_ip, csrf_form, safe_next
@@ -50,7 +50,11 @@ def pricing(request: Request, db: Session) -> dict:
 def home(request: Request, db: Session = Depends(get_db)):
     cats = db.scalars(select(Category).options(selectinload(Category.dishes)).order_by(Category.name)).all()
     groups = [(c, sorted((d for d in c.dishes if d.published), key=lambda d: d.id)) for c in cats]
-    return render(request, "home.html", groups=[(c, ds) for c, ds in groups if ds])
+    banners = db.scalars(select(Banner).where(Banner.published).order_by(Banner.position, Banner.id)).all()
+    return render(request, "home.html", groups=[(c, ds) for c, ds in groups if ds],
+                  hero=next((b for b in banners if b.kind == "hero"), None),
+                  about=next((b for b in banners if b.kind == "about"), None),
+                  promos=[b for b in banners if b.kind == "promo"])
 
 
 @router.get("/media/{dish_id}")
@@ -60,6 +64,15 @@ def media(dish_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404)
     return Response(d.photo, media_type=d.photo_type,
                     headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/banner-media/{banner_id}")
+def banner_media(banner_id: int, db: Session = Depends(get_db)):
+    b = db.get(Banner, banner_id)
+    if not b or not b.image:
+        raise HTTPException(404)
+    return Response(b.image, media_type=b.image_type,
+                    headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/cart", response_class=HTMLResponse)

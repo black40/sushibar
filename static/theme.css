@@ -21,3 +21,8 @@
 [data-bs-theme=light] .link-light{color:var(--bs-body-color)!important}
 html{scroll-padding-top:calc(var(--header-h, 120px) + 16px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.pre-line{white-space:pre-line}
+.hero{min-height:260px;background:linear-gradient(135deg,#1a1a1a,#4a1a0d)}
+.hero-overlay{background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.15))}
+.hero-content{max-width:38rem}
+.btn-outline-danger{--bs-btn-color:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent);--bs-btn-hover-border-color:var(--accent);--bs-btn-hover-color:#fff;--bs-btn-active-bg:var(--accent-hover);--bs-btn-active-border-color:var(--accent-hover)}

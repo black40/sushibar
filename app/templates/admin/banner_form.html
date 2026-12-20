@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ "Редагування" if banner else "Новий елемент" }}{% endblock %}
+{% block content %}
+<p><a href="/admin/banners">← Банери й акції</a></p>
+<h1 class="h3 mb-3">{{ "Редагування: " ~ banner.title if banner else "Новий банер, акція або блок" }}</h1>
+{% for e in errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+<form method="post" enctype="multipart/form-data" action="{{ '/admin/banner/' ~ banner.id if banner else '/admin/banner' }}" class="col-lg-7">
+  <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  <div class="mb-3"><label class="form-label" for="kind">Тип</label>
+    <select class="form-select" id="kind" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if v.get('kind') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="mb-3"><label class="form-label" for="title">Заголовок</label><input class="form-control" id="title" name="title" maxlength="120" value="{{ v.get('title', '') }}" required></div>
+  <div class="mb-3"><label class="form-label" for="text">Текст (до 600 символів, переноси рядків зберігаються)</label><textarea class="form-control" id="text" name="text" rows="4" maxlength="600">{{ v.get('text', '') }}</textarea></div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-5"><label class="form-label" for="button_text">Текст кнопки</label><input class="form-control" id="button_text" name="button_text" maxlength="40" value="{{ v.get('button_text', '') }}"></div>
+    <div class="col-md-7"><label class="form-label" for="link">Посилання кнопки</label><input class="form-control" id="link" name="link" maxlength="300" placeholder="/#cat-1 або https://…" value="{{ v.get('link', '') }}"></div>
+  </div>
+  <div class="mb-3"><label class="form-label" for="position">Порядок (менше число — вище)</label><input class="form-control" id="position" name="position" type="number" min="-999" max="999" value="{{ v.get('position', 0) }}"></div>
+  <div class="mb-3"><label class="form-label" for="image">Фото (JPEG, PNG, WebP, GIF, до 5 МБ){% if banner and banner.has_image %} — вже є, залиште порожнім, щоб не міняти{% endif %}</label>
+    <input class="form-control" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+    <div class="form-text">Для головного банера підійде широке фото (наприклад, 1600×600): текст лягає зліва.</div></div>
+  {% if banner and banner.has_image %}
+  <div class="mb-3 col-6 col-md-4"><img class="img-fluid rounded" src="/banner-media/{{ banner.id }}?v={{ banner.version }}" alt="">
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="remove_image" name="remove_image"><label class="form-check-label" for="remove_image">Видалити фото</label></div></div>
+  {% endif %}
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="published" name="published" {% if v.get('published') %}checked{% endif %}><label class="form-check-label" for="published">Показувати на сайті</label></div>
+  <button class="btn btn-danger">Зберегти</button> <a class="btn btn-outline-secondary" href="/admin/banners">Скасувати</a>
+</form>
+{% if banner %}
+<hr class="my-4"><h2 class="h5">Видалити</h2>
+<form method="post" action="/admin/banner/{{ banner.id }}/delete" class="d-flex align-items-center gap-3">
+  <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  <div class="form-check"><input class="form-check-input" type="checkbox" id="confirm" name="confirm"><label class="form-check-label" for="confirm">Підтверджую видалення</label></div>
+  <button class="btn btn-outline-danger btn-sm">Видалити</button>
+</form>
+{% endif %}
+{% endblock %}

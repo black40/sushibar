@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% block title %}Банери й акції{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Банери й акції</h1>
+  <a class="btn btn-sm btn-danger" href="/admin/banner/new">Додати</a>
+</div>
+<p class="text-body-secondary">Головний банер і блок «Про нас» показуються по одному: той із них, що має найменший «порядок» і ввімкнений. Акцій може бути скільки завгодно, вони йдуть за порядком.</p>
+{% if not banners %}<p>Поки що порожньо. Додайте перший банер, акцію або блок «Про нас».</p>{% else %}
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Тип</th><th>Заголовок</th><th>Порядок</th><th>Фото</th><th>На сайті</th></tr></thead>
+<tbody>{% for b in banners %}<tr>
+  <td>{{ kinds[b.kind] }}</td><td><a href="/admin/banner/{{ b.id }}">{{ b.title }}</a></td><td>{{ b.position }}</td>
+  <td>{{ "так" if b.has_image else "—" }}</td><td>{{ "так" if b.published else "ні" }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
