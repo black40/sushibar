@@ -27,10 +27,11 @@
       <a class="btn btn-outline-light btn-sm" href="/cart">Кошик ({{ cart_count }})</a>
     </div>
   </div>
-  {% if nav_cats %}
+  {% if nav_cats or has_about %}
   <nav class="container pb-2" aria-label="Категорії">
     <div class="d-flex flex-nowrap overflow-x-auto gap-2 pb-1 position-relative" id="cat-bar">
       {% for c in nav_cats %}<a class="btn btn-sm btn-outline-secondary cat-pill rounded-pill flex-shrink-0" data-cat="{{ c.id }}" href="/#cat-{{ c.id }}">{{ c.name }}</a>{% endfor %}
+      {% if has_about %}<a class="btn btn-sm btn-outline-secondary cat-pill rounded-pill flex-shrink-0" data-cat="about" href="/#about">Про нас</a>{% endif %}
     </div>
   </nav>
   {% endif %}

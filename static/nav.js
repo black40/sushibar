@@ -12,8 +12,10 @@
   const bar = document.getElementById("cat-bar");
   if (!bar) return;
   const links = [...bar.querySelectorAll("a[data-cat]")];
-  const heads = links.map((a) => document.getElementById("cat-" + a.dataset.cat)).filter(Boolean);
-  if (!heads.length) return; // не головна сторінка: розділів меню тут немає
+  const items = links
+    .map((a) => ({ key: a.dataset.cat, el: document.getElementById(a.hash.slice(1)) }))
+    .filter((i) => i.el);
+  if (!items.length) return; // не головна сторінка: розділів меню тут немає
 
   let current = null;
   let forced = null; // категорія, на яку щойно клікнули (доки користувач сам не почне прокручувати)
@@ -37,9 +39,9 @@
     let id = forced;
     if (!id) {
       const limit = (header ? header.offsetHeight : 0) + 24;
-      id = heads[0].id.slice(4);
-      for (const h of heads) if (h.getBoundingClientRect().top <= limit) id = h.id.slice(4);
-      if (innerHeight + scrollY >= root.scrollHeight - 2) id = heads[heads.length - 1].id.slice(4);
+      id = items[0].key;
+      for (const it of items) if (it.el.getBoundingClientRect().top <= limit) id = it.key;
+      if (innerHeight + scrollY >= root.scrollHeight - 2) id = items[items.length - 1].key;
     }
     if (id !== current) {
       current = id;

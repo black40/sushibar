@@ -12,7 +12,7 @@
   <div class="mb-3"><label class="form-label" for="text">Текст (до 600 символів, переноси рядків зберігаються)</label><textarea class="form-control" id="text" name="text" rows="4" maxlength="600">{{ v.get('text', '') }}</textarea></div>
   <div class="row g-3 mb-3">
     <div class="col-md-5"><label class="form-label" for="button_text">Текст кнопки</label><input class="form-control" id="button_text" name="button_text" maxlength="40" value="{{ v.get('button_text', '') }}"></div>
-    <div class="col-md-7"><label class="form-label" for="link">Посилання кнопки</label><input class="form-control" id="link" name="link" maxlength="300" placeholder="/#cat-1 або https://…" value="{{ v.get('link', '') }}"></div>
+    <div class="col-md-7"><label class="form-label" for="link">Посилання кнопки</label><input class="form-control" id="link" name="link" maxlength="300" placeholder="/#cat-1, https://…, tel:+380…" value="{{ v.get('link', '') }}"><div class="form-text">Кнопка з'являється, якщо вказано текст кнопки або посилання. Без посилання вона веде до меню.</div></div>
   </div>
   <div class="mb-3"><label class="form-label" for="position">Порядок (менше число — вище)</label><input class="form-control" id="position" name="position" type="number" min="-999" max="999" value="{{ v.get('position', 0) }}"></div>
   <div class="mb-3"><label class="form-label" for="image">Фото (JPEG, PNG, WebP, GIF, до 5 МБ){% if banner and banner.has_image %} — вже є, залиште порожнім, щоб не міняти{% endif %}</label>

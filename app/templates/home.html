@@ -9,7 +9,7 @@
   <div class="hero-content position-relative p-4 p-md-5 text-white">
     <h1 class="display-5 fw-bold">{{ hero.title }}</h1>
     {% if hero.text %}<p class="lead pre-line">{{ hero.text }}</p>{% endif %}
-    {% if hero.link and hero.button_text %}<a class="btn btn-danger btn-lg" href="{{ hero.link }}">{{ hero.button_text }}</a>{% endif %}
+    {% if hero.link or hero.button_text %}<a class="btn btn-danger btn-lg" href="{{ hero.link or '#menu' }}">{{ hero.button_text or "Детальніше" }}</a>{% endif %}
   </div>
 </section>
 {% else %}
@@ -24,13 +24,14 @@
     <div class="card-body">
       <h3 class="h5">{{ b.title }}</h3>
       {% if b.text %}<p class="pre-line">{{ b.text }}</p>{% endif %}
-      {% if b.link %}<a class="btn btn-outline-danger btn-sm" href="{{ b.link }}">{{ b.button_text or "Детальніше" }}</a>{% endif %}
+      {% if b.link or b.button_text %}<a class="btn btn-outline-danger btn-sm" href="{{ b.link or '#menu' }}">{{ b.button_text or "Детальніше" }}</a>{% endif %}
     </div>
   </div></div>
   {% endfor %}
 </div>
 {% endif %}
 {% if not groups %}<p class="lead">Меню скоро з'явиться.</p>{% endif %}
+<div id="menu">
 {% for cat, dishes in groups %}
 <h2 class="mt-5 mb-3" id="cat-{{ cat.id }}">{{ cat.name }}</h2>
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
@@ -53,6 +54,7 @@
   {% endfor %}
 </div>
 {% endfor %}
+</div>
 {% if about %}
 <section id="about" class="row g-4 align-items-center mt-5">
   {% if about.has_image %}<div class="col-md-5"><img class="img-fluid rounded-4" src="/banner-media/{{ about.id }}?v={{ about.version }}" alt="{{ about.title }}" loading="lazy"></div>{% endif %}
@@ -60,7 +62,7 @@
     <p class="price small text-uppercase fw-semibold mb-1">Про нас</p>
     <h2 class="h3">{{ about.title }}</h2>
     {% if about.text %}<p class="pre-line">{{ about.text }}</p>{% endif %}
-    {% if about.link and about.button_text %}<a class="btn btn-outline-danger" href="{{ about.link }}">{{ about.button_text }}</a>{% endif %}
+    {% if about.link or about.button_text %}<a class="btn btn-outline-danger" href="{{ about.link or '#menu' }}">{{ about.button_text or "Детальніше" }}</a>{% endif %}
   </div>
 </section>
 {% endif %}

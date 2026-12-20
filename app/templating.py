@@ -26,6 +26,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
     ctx.setdefault("cart_count", sum(get_cart(request).values()))
     ctx.setdefault("has_orders", bool(request.session.get("orders")))
     ctx.setdefault("nav_cats", menu.nav_categories())
+    ctx.setdefault("has_about", menu.has_about())
     cfg = settings.load()
     ctx.setdefault("cfg", cfg)
     ctx.setdefault("seller", cfg["seller"])

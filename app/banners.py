@@ -6,8 +6,9 @@ KINDS = {
     "promo": "Акція",
     "about": "Блок «Про нас»",
 }
-# посилання: сторінка сайту («/…», але не «//…») або повна адреса http(s)://…; javascript: та інше відхиляється
-LINK_RE = re.compile(r"^(/($|[^/\\\s]\S*)|https?://[^\s/]\S*)$")
+# посилання: сторінка сайту («/…», але не «//…»), повна адреса http(s)://…, якір («#menu») або телефон («tel:+380…»);
+# javascript: та інші схеми відхиляються
+LINK_RE = re.compile(r"^(/($|[^/\\\s]\S*)|https?://[^\s/]\S*|#[\w-]+|tel:\+?[\d\s()-]{5,25})$")
 
 
 def parse_form(form) -> tuple[dict, list[str]]:
@@ -25,7 +26,7 @@ def parse_form(form) -> tuple[dict, list[str]]:
     if len(v["button_text"]) > 40:
         errors.append("Текст кнопки не довший за 40 символів")
     if v["link"] and (len(v["link"]) > 300 or not LINK_RE.match(v["link"])):
-        errors.append("Посилання має починатися з «/» (сторінка сайту) або з https://")
+        errors.append("Посилання: «/…» (сторінка сайту), https://…, #якір або tel:+380…")
     try:
         v["position"] = int(str(form.get("position") or "0"))
         if not -999 <= v["position"] <= 999:
