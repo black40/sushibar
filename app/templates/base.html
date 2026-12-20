@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="{{ asset('theme.css') }}">
 <script src="{{ asset('nav.js') }}" defer></script>
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 {% block nav %}
 <header class="sticky-top bg-body border-bottom mb-4">
   <div class="container d-flex justify-content-between align-items-center py-2">
@@ -36,7 +36,7 @@
   {% endif %}
 </header>
 {% endblock %}
-<main class="container pb-5">{% block content %}{% endblock %}</main>
+<main class="container pb-5 flex-grow-1">{% block content %}{% endblock %}</main>
 {% block footer %}
 <footer class="border-top py-4 small text-body-secondary"><div class="container">
   <div class="d-flex flex-wrap justify-content-between gap-2">
