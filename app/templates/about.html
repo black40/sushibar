@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Про нас — {{ config.SITE_NAME }}{% endblock %}
+{% block description %}{% if about and about.text %}{{ about.text|truncate(150, True, "…") }}{% else %}Про {{ config.SITE_NAME }}: де нас знайти, години роботи та контакти.{% endif %}{% endblock %}
+{% block content %}
+<article class="col-lg-9">
+  <h1 class="h2 mb-4">{{ about.title if about else "Про нас" }}</h1>
+  {% if about and (about.has_image or about.text) %}
+  <div class="row g-4 mb-5">
+    {% if about.has_image %}<div class="col-md-5"><img class="img-fluid rounded-4" src="/banner-media/{{ about.id }}?v={{ about.version }}" alt="{{ about.title }}"></div>{% endif %}
+    {% if about.text %}<div class="col"><p class="pre-line">{{ about.text }}</p></div>{% endif %}
+  </div>
+  {% endif %}
+
+  <h2 class="h4 mb-3">Де нас знайти</h2>
+  <ul class="list-unstyled">
+    {% if config.ADDRESS %}<li class="mb-2"><span class="text-body-secondary">Адреса:</span> {{ config.ADDRESS }}</li>{% endif %}
+    {% if config.PHONE %}<li class="mb-2"><span class="text-body-secondary">Телефон:</span> <a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a></li>{% endif %}
+    {% if seller.email %}<li class="mb-2"><span class="text-body-secondary">E-mail:</span> <a href="mailto:{{ seller.email }}">{{ seller.email }}</a></li>{% endif %}
+    {% if hours_lines %}<li class="mb-2"><span class="text-body-secondary">Години роботи:</span> {{ hours_lines|join(" · ") }}</li>{% endif %}
+  </ul>
+  {% if not config.ADDRESS and not config.PHONE and not seller.email and not hours_lines %}<p class="text-body-secondary">Контакти скоро з'являться.</p>{% endif %}
+
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <a class="btn btn-danger" href="/">Дивитись меню</a>
+    <a class="btn btn-outline-secondary" href="/delivery">Доставка й оплата</a>
+  </div>
+  {% if seller.name %}<p class="small text-body-secondary mt-4">{% include "legal/_seller.html" %}</p>{% endif %}
+</article>
+{% endblock %}

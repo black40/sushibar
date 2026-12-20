@@ -187,6 +187,13 @@ def my_orders(request: Request, db: Session = Depends(get_db)):
     return resp
 
 
+@router.get("/about", response_class=HTMLResponse)
+def about_page(request: Request, db: Session = Depends(get_db)):
+    about = db.scalar(select(Banner).where(Banner.kind == "about", Banner.published)
+                      .order_by(Banner.position, Banner.id))
+    return render(request, "about.html", about=about)
+
+
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy(request: Request):
     return render(request, "legal/privacy.html", legal_date=LEGAL_DATE)
@@ -212,6 +219,6 @@ def robots():
 def sitemap():
     if not config.SITE_URL:
         raise HTTPException(404)
-    urls = "".join(f"<url><loc>{config.SITE_URL}{p}</loc></url>" for p in ("/", "/delivery", "/allergens", "/privacy"))
+    urls = "".join(f"<url><loc>{config.SITE_URL}{p}</loc></url>" for p in ("/", "/about", "/delivery", "/allergens", "/privacy"))
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(xml, media_type="application/xml")

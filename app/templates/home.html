@@ -61,8 +61,8 @@
   <div class="col">
     <p class="price small text-uppercase fw-semibold mb-1">Про нас</p>
     <h2 class="h3">{{ about.title }}</h2>
-    {% if about.text %}<p class="pre-line">{{ about.text }}</p>{% endif %}
-    {% if about.link or about.button_text %}<a class="btn btn-outline-danger" href="{{ about.link or '#menu' }}">{{ about.button_text or "Детальніше" }}</a>{% endif %}
+    {% if about.text %}<p class="pre-line">{{ about.text if about.link else about.text|truncate(320, True, "…") }}</p>{% endif %}
+    <a class="btn btn-outline-danger" href="{{ about.link or '/about' }}">{{ about.button_text or "Дізнатися більше" }}</a>
   </div>
 </section>
 {% endif %}

@@ -9,7 +9,7 @@
   <div class="mb-3"><label class="form-label" for="kind">Тип</label>
     <select class="form-select" id="kind" name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if v.get('kind') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <div class="mb-3"><label class="form-label" for="title">Заголовок</label><input class="form-control" id="title" name="title" maxlength="120" value="{{ v.get('title', '') }}" required></div>
-  <div class="mb-3"><label class="form-label" for="text">Текст (до 600 символів, переноси рядків зберігаються)</label><textarea class="form-control" id="text" name="text" rows="4" maxlength="600">{{ v.get('text', '') }}</textarea></div>
+  <div class="mb-3"><label class="form-label" for="text">Текст (до 600 символів, а для блоку «Про нас» до 3000; переноси рядків зберігаються)</label><textarea class="form-control" id="text" name="text" rows="6" maxlength="3000">{{ v.get('text', '') }}</textarea></div>
   <div class="row g-3 mb-3">
     <div class="col-md-5"><label class="form-label" for="button_text">Текст кнопки</label><input class="form-control" id="button_text" name="button_text" maxlength="40" value="{{ v.get('button_text', '') }}"></div>
     <div class="col-md-7"><label class="form-label" for="link">Посилання кнопки</label><input class="form-control" id="link" name="link" maxlength="300" placeholder="/#cat-1, https://…, tel:+380…" value="{{ v.get('link', '') }}"><div class="form-text">Кнопка з'являється, якщо вказано текст кнопки або посилання. Без посилання вона веде до меню.</div></div>

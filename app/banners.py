@@ -21,8 +21,9 @@ def parse_form(form) -> tuple[dict, list[str]]:
         errors.append("Заголовок обов'язковий")
     if len(v["title"]) > 120:
         errors.append("Заголовок не довший за 120 символів")
-    if len(v["text"]) > 600:
-        errors.append("Текст не довший за 600 символів")
+    limit = 3000 if v["kind"] == "about" else 600
+    if len(v["text"]) > limit:
+        errors.append(f"Текст не довший за {limit} символів")
     if len(v["button_text"]) > 40:
         errors.append("Текст кнопки не довший за 40 символів")
     if v["link"] and (len(v["link"]) > 300 or not LINK_RE.match(v["link"])):
