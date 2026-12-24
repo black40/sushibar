@@ -48,8 +48,8 @@ def pricing(request: Request, db: Session) -> dict:
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
-    cats = db.scalars(select(Category).options(selectinload(Category.dishes)).order_by(Category.name)).all()
-    groups = [(c, sorted((d for d in c.dishes if d.published), key=lambda d: d.id)) for c in cats]
+    cats = db.scalars(select(Category).options(selectinload(Category.dishes)).order_by(Category.position, Category.name)).all()
+    groups = [(c, sorted((d for d in c.dishes if d.published), key=lambda d: (d.position, d.id))) for c in cats]
     banners = db.scalars(select(Banner).where(Banner.published).order_by(Banner.position, Banner.id)).all()
     return render(request, "home.html", groups=[(c, ds) for c, ds in groups if ds],
                   hero=next((b for b in banners if b.kind == "hero"), None),

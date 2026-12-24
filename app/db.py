@@ -47,3 +47,7 @@ def migrate():
         dish_cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(dishes)")}
         if "allergens" not in dish_cols:
             conn.exec_driver_sql("ALTER TABLE dishes ADD COLUMN allergens VARCHAR(200) NOT NULL DEFAULT ''")
+        for table in ("categories", "dishes"):
+            table_cols = {r[1] for r in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+            if "position" not in table_cols:
+                conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN position INTEGER NOT NULL DEFAULT 0")

@@ -19,6 +19,7 @@ from .db import get_db
 from .hours import DAYS, parse_form
 from .images import process_photo
 from .models import Banner, Category, Dish, Order
+from .ordering import move
 from .security import RateLimiter, client_ip, csrf_form, require_admin, safe_next
 from .templating import render
 
@@ -62,7 +63,18 @@ async def read_photo(f, max_side: int = 1000):
 
 
 def get_category(db: Session, name: str) -> Category:
-    return db.scalar(select(Category).where(Category.name == name)) or Category(name=name)
+    cat = db.scalar(select(Category).where(Category.name == name))
+    if cat:
+        return cat
+    last = db.scalar(select(func.max(Category.position)))
+    return Category(name=name, position=(last or 0) + 1)  # нова категорія стає останньою
+
+
+def next_dish_position(db: Session, cat: Category) -> int:
+    """Нова страва потрапляє в кінець своєї категорії."""
+    if cat.id is None:
+        return 0
+    return (db.scalar(select(func.max(Dish.position)).where(Dish.category_id == cat.id)) or 0) + 1
 
 
 def cat_names(db: Session):
@@ -137,7 +149,8 @@ async def dish_create(request: Request, db: Session = Depends(get_db)):
     if errors:
         return render(request, "admin/dish_form.html", 422, dish=None, v=v, errors=errors, cats=cat_names(db))
     data, ctype = photo or (None, None)
-    db.add(Dish(category=get_category(db, v["category"]), name=v["name"], description=v["description"],
+    cat = get_category(db, v["category"])
+    db.add(Dish(category=cat, position=next_dish_position(db, cat), name=v["name"], description=v["description"],
                 ingredients=v["ingredients"], allergens=v["allergens"], price=v["price"], published=v["published"],
                 photo=data, photo_type=ctype, has_photo=data is not None))
     db.commit()
@@ -164,7 +177,10 @@ async def dish_update(dish_id: int, request: Request, db: Session = Depends(get_
         errors.append(str(e))
     if errors:
         return render(request, "admin/dish_form.html", 422, dish=d, v=v, errors=errors, cats=cat_names(db))
-    d.category = get_category(db, v["category"])
+    new_cat = get_category(db, v["category"])
+    if new_cat is not d.category:  # перенесли в іншу категорію: страва йде в її кінець
+        d.position = next_dish_position(db, new_cat)
+    d.category = new_cat
     d.name, d.description, d.ingredients = v["name"], v["description"], v["ingredients"]
     d.allergens = v["allergens"]
     d.price, d.published = v["price"], v["published"]
@@ -203,6 +219,7 @@ async def bulk(request: Request, db: Session = Depends(get_db)):
     if errors:
         return render(request, "admin/bulk.html", 422, errors=errors, cats=cat_names(db))
     cat = get_category(db, name)
+    pos = next_dish_position(db, cat)
     for f in files:
         try:
             photo = await read_photo(f)
@@ -211,7 +228,8 @@ async def bulk(request: Request, db: Session = Depends(get_db)):
             continue
         if photo:
             stem = f.filename.rsplit(".", 1)[0].replace("_", " ").strip()[:120] or "Без назви"
-            db.add(Dish(category=cat, name=stem, published=show, photo=photo[0], photo_type=photo[1], has_photo=True))
+            db.add(Dish(category=cat, position=pos, name=stem, published=show, photo=photo[0], photo_type=photo[1], has_photo=True))
+            pos += 1
             created += 1
     db.commit()
     if errors:
@@ -266,6 +284,32 @@ def orders_page(request: Request, db: Session = Depends(get_db), tab: str = "act
     return render(request, "admin/orders.html", orders=orders, statuses=STATUSES, tab=tab, q=q, page=page,
                   pages=pages, found=found, counts=counts, link=link, sort_link=sort_link, arrow=arrow,
                   tab_link=lambda t: f"/admin/orders?tab={t}", current=link(page=page))
+
+
+@router.get("/menu-order", response_class=HTMLResponse)
+def menu_order_page(request: Request, db: Session = Depends(get_db)):
+    cats = db.scalars(select(Category).options(selectinload(Category.dishes))
+                      .order_by(Category.position, Category.name)).all()
+    groups = [(c, sorted(c.dishes, key=lambda d: (d.position, d.id))) for c in cats]
+    return render(request, "admin/menu_order.html", groups=groups)
+
+
+@router.post("/move/{kind}/{item_id}/{direction}")
+async def move_item(kind: str, item_id: int, direction: str, request: Request, db: Session = Depends(get_db)):
+    await csrf_form(request)
+    if kind not in ("category", "dish") or direction not in ("up", "down"):
+        raise HTTPException(404)
+    if kind == "category":
+        items = list(db.scalars(select(Category).order_by(Category.position, Category.name)))
+        anchor = f"cat-{item_id}"
+    else:
+        d = db.get(Dish, item_id) or _404()
+        items = list(db.scalars(select(Dish).where(Dish.category_id == d.category_id).order_by(Dish.position, Dish.id)))
+        anchor = f"cat-{d.category_id}"
+    if not move(items, item_id, direction):
+        raise HTTPException(404)
+    db.commit()
+    return RedirectResponse(f"/admin/menu-order#{anchor}", 303)
 
 
 @router.get("/banners", response_class=HTMLResponse)

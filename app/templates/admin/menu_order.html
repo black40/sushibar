@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Порядок меню{% endblock %}
+{% block content %}
+{% macro arrows(kind, item_id, first, last) %}
+<span class="d-inline-flex gap-1">
+  {% for act, label, off in [("up", "▲", first), ("down", "▼", last)] %}
+  <form method="post" action="/admin/move/{{ kind }}/{{ item_id }}/{{ act }}">
+    <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+    <button class="btn btn-sm btn-outline-secondary" aria-label="{{ 'Вище' if act == 'up' else 'Нижче' }}" {% if off %}disabled{% endif %}>{{ label }}</button>
+  </form>
+  {% endfor %}
+</span>
+{% endmacro %}
+<h1 class="h3 mb-1">Порядок меню</h1>
+<p class="text-body-secondary">Кнопки ▲ ▼ пересувають категорію серед категорій або страву всередині її категорії. На сайті, у шапці й у списку категорій порядок буде таким самим. Нові категорії й страви додаються в кінець.</p>
+{% if not groups %}<p>Меню поки порожнє.</p>{% endif %}
+{% for c, dishes in groups %}
+<section class="card mb-3 p-3" id="cat-{{ c.id }}">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0 flex-grow-1">{{ c.name }}</h2>
+    {{ arrows("category", c.id, loop.first, loop.last) }}
+  </div>
+  <ul class="list-group">
+    {% for d in dishes %}
+    <li class="list-group-item d-flex align-items-center gap-2">
+      <span class="flex-grow-1"><a href="/admin/dish/{{ d.id }}">{{ d.name }}</a>{% if not d.published %} <span class="badge text-bg-secondary">прихована</span>{% endif %}</span>
+      {{ arrows("dish", d.id, loop.first, loop.last) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

@@ -11,6 +11,7 @@ class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
+    position: Mapped[int] = mapped_column(default=0)
     dishes: Mapped[list["Dish"]] = relationship(
         back_populates="category", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -26,6 +27,7 @@ class Dish(Base):
     allergens: Mapped[str] = mapped_column(String(200), default="")
     price: Mapped[float] = mapped_column(default=0)
     published: Mapped[bool] = mapped_column(default=True)
+    position: Mapped[int] = mapped_column(default=0)
     has_photo: Mapped[bool] = mapped_column(default=False)
     photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     photo_type: Mapped[str | None] = mapped_column(String(40))

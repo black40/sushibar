@@ -13,7 +13,7 @@ def _refresh():
     if time.monotonic() - _cache["t"] > 5:
         with SessionLocal() as db:
             rows = db.execute(select(Category.id, Category.name)
-                              .where(Category.dishes.any(Dish.published)).order_by(Category.name)).all()
+                              .where(Category.dishes.any(Dish.published)).order_by(Category.position, Category.name)).all()
             about = db.scalar(select(func.count()).select_from(Banner)
                               .where(Banner.kind == "about", Banner.published)) > 0
         _cache.update(t=time.monotonic(), cats=[{"id": r.id, "name": r.name} for r in rows], about=about)
