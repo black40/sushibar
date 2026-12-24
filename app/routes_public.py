@@ -11,6 +11,7 @@ from .cart import get_cart, save_cart
 from .db import get_db
 from .models import Banner, Category, Dish, Order, OrderItem
 from .notify import notify
+from .phones import norm_phone
 from .payments import DEFAULT as DEFAULT_PAYMENT, PAYMENTS, is_available, label as pay_label
 from .security import RateLimiter, client_ip, csrf_form, safe_next
 from .templating import render
@@ -18,6 +19,7 @@ from .templating import render
 log = logging.getLogger("sushibar")
 router = APIRouter()
 checkout_limiter = RateLimiter(5, 600, "checkout")
+find_limiter = RateLimiter(10, 600, "find-order")
 PHONE_RE = re.compile(r"^[+0-9 ()\-]{6,25}$")
 CLIENT_STATUS = {"new": "Прийнято", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
 STEPS = ["new", "cooking", "delivered"]
@@ -178,6 +180,30 @@ def order_status(token: str, request: Request, db: Session = Depends(get_db)):
     return resp
 
 
+@router.get("/find-order", response_class=HTMLResponse)
+def find_order_page(request: Request):
+    return render(request, "find_order.html", v={}, error=None)
+
+
+@router.post("/find-order")
+async def find_order(request: Request, db: Session = Depends(get_db)):
+    """Пошук свого замовлення за номером І телефоном (лише телефону чи лише номера замало: це чужі дані)."""
+    find_limiter.check(client_ip(request))
+    form = await csrf_form(request)
+    number = re.sub(r"\D", "", str(form.get("number") or ""))[:9]
+    raw_phone = str(form.get("phone") or "")
+    phone = norm_phone(raw_phone)
+    order = db.get(Order, int(number)) if number else None
+    if order and len(phone) >= 7 and norm_phone(order.phone) == phone:
+        others = [t for t in request.session.get("orders", []) if t != order.token]
+        request.session["orders"] = ([order.token] + others)[:10]
+        log.info("order lookup ok id=%s", order.id)
+        return RedirectResponse(f"/order/{order.token}", 303)
+    log.warning("order lookup failed ip=%s", client_ip(request))
+    return render(request, "find_order.html", 422, v={"number": number, "phone": raw_phone[:30]},
+                  error="Замовлення з таким номером і телефоном не знайдено. Перевірте дані й спробуйте ще раз.")
+
+
 @router.get("/orders", response_class=HTMLResponse)
 def my_orders(request: Request, db: Session = Depends(get_db)):
     tokens = request.session.get("orders", [])
@@ -211,7 +237,7 @@ def allergens(request: Request):
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
-    out = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order\n"
+    out = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order\nDisallow: /find-order\n"
     return out + (f"Sitemap: {config.SITE_URL}/sitemap.xml\n" if config.SITE_URL else "")
 
 

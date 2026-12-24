@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Знайти замовлення — {{ config.SITE_NAME }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1 class="h2 mb-3">Знайти замовлення</h1>
+<p class="text-body-secondary">Введіть номер замовлення й телефон, який ви вказували при оформленні. Номер вказано на сторінці замовлення (наприклад, №5).</p>
+{% if error %}<div class="alert alert-danger col-lg-6">{{ error }}</div>{% endif %}
+<form method="post" action="/find-order" class="col-lg-6">
+  <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  <div class="mb-3"><label class="form-label" for="number">Номер замовлення</label>
+    <input class="form-control" id="number" name="number" inputmode="numeric" maxlength="9" value="{{ v.get('number', '') }}" required></div>
+  <div class="mb-3"><label class="form-label" for="phone">Телефон</label>
+    <input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+380 50 123 45 67" value="{{ v.get('phone', '') }}" required></div>
+  <button class="btn btn-danger">Знайти</button>
+</form>
+{% endblock %}

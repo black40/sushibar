@@ -20,6 +20,7 @@ from .hours import DAYS, parse_form
 from .images import process_photo
 from .models import Banner, Category, Dish, Order
 from .ordering import move
+from .phones import norm_phone
 from .security import RateLimiter, client_ip, csrf_form, require_admin, safe_next
 from .templating import render
 
@@ -384,18 +385,6 @@ async def banner_delete(banner_id: int, request: Request, db: Session = Depends(
         log.info("banner deleted id=%s", banner_id)
         return RedirectResponse("/admin/banners", 303)
     return RedirectResponse(f"/admin/banner/{banner_id}", 303)
-
-
-def norm_phone(phone: str) -> str:
-    """Лише цифри у форматі 380XXXXXXXXX: +38 050 123 45 67, 0501234567 і 80501234567 — один клієнт."""
-    d = re.sub(r"\D", "", phone or "")
-    if d.startswith("00"):
-        d = d[2:]
-    if len(d) == 10 and d.startswith("0"):
-        d = "38" + d
-    elif len(d) == 11 and d.startswith("80"):
-        d = "3" + d
-    return d
 
 
 @router.get("/clients", response_class=HTMLResponse)
