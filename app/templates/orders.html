@@ -9,7 +9,7 @@
   {% for o in orders %}
   <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="/order/{{ o.token }}">
     <span>№{{ o.id }} · {{ o.created_at.strftime("%d.%m %H:%M") }} · {{ o.total|price }}</span>
-    <span class="badge text-bg-secondary">{{ labels[o.status] }}</span>
+    <span class="badge {{ {"new": "text-bg-info", "cooking": "text-bg-warning", "delivered": "text-bg-success", "cancelled": "text-bg-danger"}[o.status] }}">{{ labels[o.status] }}</span>
   </a>
   {% endfor %}
 </div>
