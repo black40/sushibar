@@ -155,6 +155,7 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     log.info("order created id=%s total=%g positions=%d", order.id, p["total"], len(p["lines"]))
     save_cart(request, {})
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
+    request.session["just_ordered"] = order.token  # одразу після замовлення сторінка показує анімоване нагадування
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
     text = f"Нове замовлення #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
     text += f"Оплата: {pay_label(payment)}\n"
@@ -175,7 +176,10 @@ def order_status(token: str, request: Request, db: Session = Depends(get_db)):
     o = db.scalar(select(Order).options(selectinload(Order.items)).where(Order.token == token))
     if not o:
         raise HTTPException(404)
-    resp = render(request, "order.html", order=o, labels=CLIENT_STATUS, steps=STEPS)
+    fresh = request.session.get("just_ordered") == token
+    if fresh:
+        request.session.pop("just_ordered", None)  # лише перший показ: автооновлення сторінки не повторює анімацію
+    resp = render(request, "order.html", order=o, labels=CLIENT_STATUS, steps=STEPS, fresh=fresh)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

@@ -4,6 +4,19 @@
 {% block content %}
 <h1 class="h2 mb-1">Замовлення №{{ order.id }}</h1>
 <p class="text-body-secondary">{{ order.created_at.strftime("%d.%m.%Y %H:%M") }}. Дякуємо! Ми зв'яжемося з вами за номером {{ order.phone }}.</p>
+<div class="save-note card p-3 mb-4 col-lg-7{% if fresh %} save-note-fresh{% endif %}">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="order-number">№{{ order.id }}</div>
+    <div class="flex-grow-1">
+      <strong>Збережіть номер замовлення</strong>
+      <div class="small text-body-secondary">Він знадобиться, щоб знайти замовлення з іншого пристрою чи після очищення браузера: потрібні номер і телефон, який ви вказали. Можна також зберегти посилання на цю сторінку.</div>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="button" class="btn btn-sm btn-danger" data-copy="{{ order.id }}" hidden>Скопіювати номер</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-url hidden>Скопіювати посилання</button>
+  </div>
+</div>
 {% if order.status == "cancelled" %}
 <div class="alert alert-danger">Замовлення скасовано.{% if config.PHONE %} Якщо це помилка, зателефонуйте нам: <a href="tel:{{ config.PHONE }}">{{ config.PHONE }}</a>.{% endif %}</div>
 {% else %}
@@ -24,4 +37,5 @@
 <p class="small text-body-secondary">Оплата: {{ order.payment|pay_label }}</p>
 <p class="small text-body-secondary">Сторінка оновлюється сама кожні 30 секунд. Збережіть це посилання, щоб повернутися до замовлення пізніше.</p>
 <a href="/">← До меню</a>
+<script src="{{ asset('copy.js') }}" defer></script>
 {% endblock %}

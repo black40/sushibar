@@ -26,3 +26,11 @@ html{scroll-padding-top:calc(var(--header-h, 120px) + 16px)}
 .hero-overlay{background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.15))}
 .hero-content{max-width:38rem}
 .btn-outline-danger{--bs-btn-color:var(--accent);--bs-btn-border-color:var(--accent);--bs-btn-hover-bg:var(--accent);--bs-btn-hover-border-color:var(--accent);--bs-btn-hover-color:#fff;--bs-btn-active-bg:var(--accent-hover);--bs-btn-active-border-color:var(--accent-hover)}
+.order-number{font-size:2.25rem;font-weight:700;line-height:1;color:var(--accent)}
+.save-note{--bs-card-border-color:var(--accent)}
+.save-note-fresh{animation:save-in .5s ease-out both,save-pulse 1.6s ease-in-out .5s 3}
+.save-note-fresh .order-number{animation:num-pop .7s ease-out .3s both}
+@keyframes save-in{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes save-pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,31,0)}50%{box-shadow:0 0 0 .6rem rgba(229,57,31,.28)}}
+@keyframes num-pop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.save-note-fresh,.save-note-fresh .order-number{animation:none}}
