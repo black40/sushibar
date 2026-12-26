@@ -33,7 +33,8 @@
 <ul class="list-unstyled">{% for i in order.items %}<li>{{ i.dish_name }} × {{ i.qty }} — {{ (i.price * i.qty)|price }}</li>{% endfor %}</ul>
 {% if order.delivery %}<p class="mb-1">Доставка: {{ order.delivery|price }}</p>{% endif %}
 <p class="fs-5 fw-bold">Разом: {{ order.total|price }}</p>
-<p class="small text-body-secondary mb-1">Адреса: {{ order.address }}</p>
+{% if order.fulfillment == "pickup" %}<p class="small text-body-secondary mb-1">Самовивіз{% if config.ADDRESS %}: {{ config.ADDRESS }}{% endif %}</p>
+{% else %}<p class="small text-body-secondary mb-1">Адреса: {{ order.address }}</p>{% endif %}
 <p class="small text-body-secondary">Оплата: {{ order.payment|pay_label }}</p>
 <p class="small text-body-secondary">Сторінка оновлюється сама кожні 30 секунд. Збережіть це посилання, щоб повернутися до замовлення пізніше.</p>
 <a href="/">← До меню</a>

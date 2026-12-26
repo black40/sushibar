@@ -19,12 +19,15 @@
 {% endfor %}
 <p class="mb-1 mt-3">Страви: {{ subtotal|price }}</p>
 {% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "безкоштовно" }}</p>{% endif %}
+{% if fee %}<p class="small text-body-secondary mb-1">Самовивіз без плати за доставку: {{ subtotal|price }}.</p>{% endif %}
 {% if free_hint %}<p class="small text-body-secondary">Додайте ще на {{ free_hint|price }}, і доставка буде безкоштовною.</p>{% endif %}
 <p class="fs-4 fw-bold">Разом: {{ total|price }}</p>
-{% if blocker %}<div class="alert alert-warning col-lg-6">{{ blocker }}</div>{% endif %}
+{% if blocker_pickup or blocker %}<div class="alert alert-warning col-lg-6">{{ blocker_pickup or blocker }}</div>{% endif %}
 <div class="d-flex flex-wrap align-items-center gap-2">
-  {% if blocker %}<button class="btn btn-danger btn-lg" disabled>Замовити</button>
-  {% else %}<a class="btn btn-danger btn-lg" href="/checkout">Замовити</a>{% endif %}
+  {% if blocker %}<button class="btn btn-danger btn-lg" disabled>Доставка</button>
+  {% else %}<a class="btn btn-danger btn-lg" href="/checkout?mode=delivery">Доставка</a>{% endif %}
+  {% if blocker_pickup %}<button class="btn btn-outline-danger btn-lg" disabled>Самовивіз</button>
+  {% else %}<a class="btn btn-outline-danger btn-lg" href="/checkout?mode=pickup">Самовивіз</a>{% endif %}
   <form method="post" action="/cart/clear"><input type="hidden" name="csrf" value="{{ csrf(request) }}"><button class="btn btn-outline-secondary">Очистити кошик</button></form>
 </div>
 {% endif %}

@@ -26,7 +26,7 @@
 </tr></thead>
 <tbody>{% for o in orders %}<tr>
   <td>{{ o.id }}</td><td>{{ o.created_at.strftime("%d.%m.%Y %H:%M") }}</td>
-  <td>{{ o.name }}<br><a href="tel:{{ o.phone }}">{{ o.phone }}</a><br><span class="small">{{ o.address }}</span>{% if o.comment %}<br><em class="small">{{ o.comment }}</em>{% endif %}</td>
+  <td>{{ o.name }}<br><a href="tel:{{ o.phone }}">{{ o.phone }}</a><br>{% if o.fulfillment == "pickup" %}<span class="badge text-bg-secondary">Самовивіз</span>{% else %}<span class="small">{{ o.address }}</span>{% endif %}{% if o.comment %}<br><em class="small">{{ o.comment }}</em>{% endif %}</td>
   <td>{% for i in o.items %}{{ i.dish_name }} × {{ i.qty }}<br>{% endfor %}</td>
   <td>{{ o.total|price }}<br><span class="small text-body-secondary">{{ o.payment|pay_short }}</span></td>
   <td><form method="post" action="/admin/orders/{{ o.id }}/status" class="d-flex gap-2">

@@ -4,7 +4,7 @@
 <p><a href="/admin/clients">← Усі клієнти</a></p>
 <h1 class="h3 mb-1">{{ names[0] }}</h1>
 <p class="mb-1"><a href="tel:{{ phone }}">{{ phone }}</a></p>
-<p class="small text-body-secondary">Остання адреса: {{ address }}{% if names|length > 1 %}<br>Також вказував імена: {{ names[1:]|join(", ") }}{% endif %}</p>
+<p class="small text-body-secondary">{% if address %}Остання адреса: {{ address }}{% endif %}{% if names|length > 1 %}<br>Також вказував імена: {{ names[1:]|join(", ") }}{% endif %}</p>
 <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
   <div class="col"><div class="card p-3"><div class="small text-body-secondary">Замовлень</div><div class="fs-4 fw-bold">{{ stats.orders }}</div></div></div>
   <div class="col"><div class="card p-3"><div class="small text-body-secondary">Сума</div><div class="fs-4 fw-bold">{{ stats.total|price }}</div></div></div>

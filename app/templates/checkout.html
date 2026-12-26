@@ -3,17 +3,21 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <h1 class="h2 mb-3">Оформлення замовлення</h1>
+<p class="mb-2"><span class="badge text-bg-secondary">{{ "Самовивіз" if mode == "pickup" else "Доставка" }}</span> <a class="small ms-2" href="/cart">змінити</a></p>
 <ul class="list-unstyled">{% for d, q in lines %}<li>{{ d.name }} × {{ q }} — {{ (d.price * q)|price }}</li>{% endfor %}</ul>
 {% if has_fee %}<p class="mb-1">Доставка: {{ fee|price if fee else "безкоштовно" }}</p>{% endif %}
 <p class="fs-5 fw-bold">Разом: {{ total|price }}</p>
+{% if mode == "pickup" %}<p class="small text-body-secondary">Забрати замовлення можна {% if config.ADDRESS %}за адресою {{ config.ADDRESS }}{% else %}в закладі{% endif %}{% if hours_lines %} ({{ hours_lines|join(" · ") }}){% endif %}. Ми зателефонуємо, коли воно буде готове.</p>{% endif %}
 {% if blocker %}
 <div class="alert alert-warning col-lg-6">{{ blocker }}</div>
 <a href="/cart">← До кошика</a>
 {% else %}
 <form method="post" action="/checkout" class="col-lg-6">
   <input type="hidden" name="csrf" value="{{ csrf(request) }}">
+  <input type="hidden" name="fulfillment" value="{{ mode }}">
   <div class="d-none"><label>Не заповнюйте<input name="website" tabindex="-1" autocomplete="off"></label></div>
-  {% for f, label, ac in [("name", "Ім'я", "name"), ("phone", "Телефон", "tel"), ("address", "Адреса доставки", "street-address")] %}
+  {% set fields = [("name", "Ім'я", "name"), ("phone", "Телефон", "tel")] + ([("address", "Адреса доставки", "street-address")] if mode != "pickup" else []) %}
+  {% for f, label, ac in fields %}
   <div class="mb-3"><label class="form-label" for="{{ f }}">{{ label }}</label>
     <input class="form-control{% if errors.get(f) %} is-invalid{% endif %}" id="{{ f }}" name="{{ f }}" value="{{ v.get(f, '') }}" autocomplete="{{ ac }}" required>
     {% if errors.get(f) %}<div class="invalid-feedback">{{ errors[f] }}</div>{% endif %}</div>
@@ -38,7 +42,7 @@
   </div>
   <div class="form-check mb-3">
     <input class="form-check-input{% if errors.get('accept_privacy') %} is-invalid{% endif %}" type="checkbox" id="accept_privacy" name="accept_privacy" required>
-    <label class="form-check-label" for="accept_privacy">Я погоджуюся на обробку моїх персональних даних (ім'я, телефон, адреса) для виконання замовлення відповідно до <a href="/privacy" target="_blank" rel="noopener">Політики конфіденційності</a></label>
+    <label class="form-check-label" for="accept_privacy">Я погоджуюся на обробку моїх персональних даних ({{ "ім'я, телефон" if mode == "pickup" else "ім'я, телефон, адреса" }}) для виконання замовлення відповідно до <a href="/privacy" target="_blank" rel="noopener">Політики конфіденційності</a></label>
     {% if errors.get('accept_privacy') %}<div class="invalid-feedback">{{ errors['accept_privacy'] }}</div>{% endif %}
   </div>
   <button class="btn btn-danger btn-lg">Надіслати замовлення</button>

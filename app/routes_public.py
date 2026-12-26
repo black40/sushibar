@@ -22,6 +22,7 @@ checkout_limiter = RateLimiter(5, 600, "checkout")
 find_limiter = RateLimiter(10, 600, "find-order")
 PHONE_RE = re.compile(r"^[+0-9 ()\-]{6,25}$")
 CLIENT_STATUS = {"new": "Прийнято", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
+CLIENT_STATUS_PICKUP = {**CLIENT_STATUS, "delivered": "Видано"}
 STEPS = ["new", "cooking", "delivered"]
 LEGAL_DATE = "19.12.2026"  # змінюйте при редагуванні юридичних текстів
 
@@ -34,15 +35,18 @@ def cart_lines(request: Request, db: Session):
     return [(dishes[i], q) for i, q in cart.items() if i in dishes]
 
 
-def pricing(request: Request, db: Session) -> dict:
+def pricing(request: Request, db: Session, mode: str = "delivery") -> dict:
     """Усе, що потрібно корзині й оформленню: позиції, доставка, підсумок, причина блокування."""
     cfg = settings.load()
+    mode = "pickup" if mode == "pickup" else "delivery"
     lines = cart_lines(request, db)
     subtotal = sum(d.price * q for d, q in lines)
-    fee = settings.delivery_cost(cfg, subtotal) if lines else 0.0
+    fee = settings.delivery_cost(cfg, subtotal) if lines and mode == "delivery" else 0.0
     return dict(
-        lines=lines, subtotal=subtotal, fee=fee, total=subtotal + fee, has_fee=cfg["delivery_fee"] > 0,
-        blocker=settings.order_blocker(cfg, subtotal) if lines else None,
+        lines=lines, subtotal=subtotal, fee=fee, total=subtotal + fee, mode=mode,
+        has_fee=cfg["delivery_fee"] > 0 and mode == "delivery",
+        blocker=settings.order_blocker(cfg, subtotal, mode == "delivery") if lines else None,
+        blocker_pickup=settings.order_blocker(cfg, subtotal, False) if lines else None,
         free_hint=(cfg["free_from"] - subtotal) if fee > 0 and cfg["free_from"] > subtotal else 0,
         cart_count=sum(q for _, q in lines),
     )
@@ -112,8 +116,8 @@ async def cart_action(dish_id: int, action: str, request: Request, db: Session =
 
 
 @router.get("/checkout", response_class=HTMLResponse)
-def checkout_page(request: Request, db: Session = Depends(get_db)):
-    p = pricing(request, db)
+def checkout_page(request: Request, db: Session = Depends(get_db), mode: str = "delivery"):
+    p = pricing(request, db, mode)
     if not p["lines"]:
         return RedirectResponse("/cart", 303)
     return render(request, "checkout.html", **p, v={}, errors={}, payments=PAYMENTS, payment=DEFAULT_PAYMENT)
@@ -125,7 +129,8 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     form = await csrf_form(request)
     if form.get("website"):  # приманка для ботів: людина це поле не бачить
         return RedirectResponse("/thanks", 303)
-    p = pricing(request, db)
+    fulfillment = "pickup" if form.get("fulfillment") == "pickup" else "delivery"
+    p = pricing(request, db, fulfillment)
     if not p["lines"]:
         return RedirectResponse("/cart", 303)
     v = {k: str(form.get(k) or "").strip() for k in ("name", "phone", "address", "comment")}
@@ -134,7 +139,9 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
         errors["name"] = "Вкажіть ім'я (від 2 символів)."
     if not PHONE_RE.match(v["phone"]):
         errors["phone"] = "Вкажіть телефон, наприклад +380 50 123 45 67."
-    if not 3 <= len(v["address"]) <= 300:
+    if fulfillment == "pickup":
+        v["address"] = ""
+    elif not 3 <= len(v["address"]) <= 300:
         errors["address"] = "Вкажіть адресу доставки."
     if len(v["comment"]) > 500:
         errors["comment"] = "Коментар не довший за 500 символів."
@@ -148,7 +155,7 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
         return render(request, "checkout.html", 422, **p, v=v, errors=errors, payments=PAYMENTS,
                       payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT)
-    order = Order(**v, total=p["total"], delivery=p["fee"], payment=payment,
+    order = Order(**v, total=p["total"], delivery=p["fee"], payment=payment, fulfillment=fulfillment,
                   items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in p["lines"]])
     db.add(order)
     db.commit()
@@ -157,7 +164,8 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]
     request.session["just_ordered"] = order.token  # одразу після замовлення сторінка показує анімоване нагадування
     items = "\n".join(f"- {i.dish_name} x {i.qty}" for i in order.items)
-    text = f"Нове замовлення #{order.id}\n{v['name']}, {v['phone']}\n{v['address']}\n{items}\n"
+    where = v["address"] if fulfillment == "delivery" else "САМОВИВІЗ"
+    text = f"Нове замовлення #{order.id}\n{v['name']}, {v['phone']}\n{where}\n{items}\n"
     text += f"Оплата: {pay_label(payment)}\n"
     if p["fee"]:
         text += f"Доставка: {p['fee']:g} грн\n"
@@ -179,7 +187,8 @@ def order_status(token: str, request: Request, db: Session = Depends(get_db)):
     fresh = request.session.get("just_ordered") == token
     if fresh:
         request.session.pop("just_ordered", None)  # лише перший показ: автооновлення сторінки не повторює анімацію
-    resp = render(request, "order.html", order=o, labels=CLIENT_STATUS, steps=STEPS, fresh=fresh)
+    resp = render(request, "order.html", order=o, labels=CLIENT_STATUS_PICKUP if o.fulfillment == "pickup" else CLIENT_STATUS,
+                  steps=STEPS, fresh=fresh)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -212,7 +221,7 @@ async def find_order(request: Request, db: Session = Depends(get_db)):
 def my_orders(request: Request, db: Session = Depends(get_db)):
     tokens = request.session.get("orders", [])
     orders = db.scalars(select(Order).where(Order.token.in_(tokens)).order_by(Order.id.desc())).all() if tokens else []
-    resp = render(request, "orders.html", orders=orders, labels=CLIENT_STATUS)
+    resp = render(request, "orders.html", orders=orders, labels=CLIENT_STATUS, labels_pickup=CLIENT_STATUS_PICKUP)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

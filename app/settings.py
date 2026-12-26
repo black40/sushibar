@@ -64,12 +64,12 @@ def delivery_cost(cfg: dict, subtotal: float) -> float:
     return cfg["delivery_fee"]
 
 
-def order_blocker(cfg: dict, subtotal: float) -> str | None:
+def order_blocker(cfg: dict, subtotal: float, delivery: bool = True) -> str | None:
     """Причина, чому зараз не можна оформити замовлення (або None)."""
     msg = closed_message(cfg)
     if msg:
         return f"{msg} Оформити замовлення можна, коли ми відкриємося."
-    if cfg["min_order"] and subtotal < cfg["min_order"]:
-        return (f"Мінімальна сума замовлення — {cfg['min_order']:g} грн. "
-                f"Додайте ще на {cfg['min_order'] - subtotal:g} грн.")
+    if delivery and cfg["min_order"] and subtotal < cfg["min_order"]:
+        return (f"Мінімальна сума замовлення на доставку — {cfg['min_order']:g} грн. "
+                f"Додайте ще на {cfg['min_order'] - subtotal:g} грн або оберіть самовивіз.")
     return None

@@ -46,6 +46,7 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(20), default="new")
     delivery: Mapped[float] = mapped_column(default=0)
     payment: Mapped[str] = mapped_column(String(20), default="cash")
+    fulfillment: Mapped[str] = mapped_column(String(10), default="delivery")  # delivery | pickup
     token: Mapped[str] = mapped_column(String(32), unique=True, index=True,
                                        default=lambda: secrets.token_urlsafe(16))
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)

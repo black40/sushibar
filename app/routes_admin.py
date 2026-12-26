@@ -29,7 +29,7 @@ public = APIRouter(prefix="/admin")
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 login_limiter = RateLimiter(5, 900, "admin-login")
 MAX_PHOTO = 5_000_000
-STATUSES = {"new": "Нове", "cooking": "Готується", "delivered": "Доставлено", "cancelled": "Скасовано"}
+STATUSES = {"new": "Нове", "cooking": "Готується", "delivered": "Доставлено / видано", "cancelled": "Скасовано"}
 ACTIVE = ("new", "cooking")
 ARCHIVE = ("delivered", "cancelled")
 PER_PAGE = 50
@@ -444,7 +444,8 @@ def client_page(key: str, request: Request, db: Session = Depends(get_db)):
     stats = {"orders": len(valid), "total": sum(o.total for o in valid),
              "first": orders[-1].created_at, "last": orders[0].created_at}
     return render(request, "admin/client.html", orders=orders, stats=stats, statuses=STATUSES,
-                  names=list(dict.fromkeys(o.name for o in orders)), phone=orders[0].phone, address=orders[0].address)
+                  names=list(dict.fromkeys(o.name for o in orders)), phone=orders[0].phone,
+                  address=next((o.address for o in orders if o.address), ""))
 
 
 DAYS_UK = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"]

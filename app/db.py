@@ -37,6 +37,8 @@ def migrate():
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'new'")
         if "payment" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN payment VARCHAR(20) NOT NULL DEFAULT 'cash'")
+        if "fulfillment" not in cols:
+            conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN fulfillment VARCHAR(10) NOT NULL DEFAULT 'delivery'")
         if "delivery" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN delivery FLOAT NOT NULL DEFAULT 0")
         if "token" not in cols:
