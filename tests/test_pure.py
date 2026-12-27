@@ -23,14 +23,14 @@ def test_phone_normalization(raw, expected):
 
 @pytest.mark.parametrize("url,expected", [
     ("/cart", "/cart"), ("/", "/"), ("//evil.example", "/safe"),
-    ("https://evil.example", "/safe"), ("/\evil", "/safe"),
+    ("https://evil.example", "/safe"), (r"/\evil", "/safe"),
 ])
 def test_safe_redirect(url, expected):
     assert safe_next(url, "/safe") == expected
 
 def test_cart_normalization(fake_request):
     fake_request.session = {"cart": {"1": 2, "2": 0, "3": 100, "abc": 4, "-4": 1}}
-    assert get_cart(fake_request) == {1: 2, -4: 1}  # поточна поведінка
+    assert get_cart(fake_request) == {1: 2}  # від'ємні id, нульова й завелика кількість, сміття відкидаються
     save_cart(fake_request, {1: 3})
     assert fake_request.session["cart"] == {"1": 3}
 

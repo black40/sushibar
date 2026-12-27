@@ -1,4 +1,5 @@
 import json
+import math
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -14,9 +15,10 @@ _cache = {"t": 0.0, "v": None}
 
 def _num(x) -> float:
     try:
-        return max(float(str(x).replace(",", ".")), 0.0)
+        value = float(str(x).replace(",", "."))
     except ValueError:
         return 0.0
+    return value if math.isfinite(value) and value > 0 else 0.0  # «inf» і «nan» не пропускаємо
 
 
 def load() -> dict:

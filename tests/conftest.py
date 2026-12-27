@@ -8,9 +8,16 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-os.environ.setdefault("SECRET_KEY", "test-secret-key-" + "x" * 48)
-os.environ.setdefault("ADMIN_PASSWORD", "test-admin-password")
-os.environ.setdefault("HTTPS_ONLY", "0")
+# Тести завжди беруть свої значення, а не ті, що лежать у вашому .env (інакше пароль не збігся б,
+# а замовлення в тестах відправляли б справжні повідомлення в Telegram).
+os.environ.update(
+    SECRET_KEY="test-secret-key-" + "x" * 48,
+    ADMIN_PASSWORD="test-admin-password",
+    HTTPS_ONLY="0",
+    TELEGRAM_BOT_TOKEN="",
+    TELEGRAM_CHAT_ID="",
+    TIMEZONE="Europe/Kyiv",
+)
 
 @pytest.fixture
 def fake_request():

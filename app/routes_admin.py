@@ -88,7 +88,7 @@ def parse_dish(form):
     errors = []
     try:
         v["price"] = float(str(form.get("price") or "0").replace(",", "."))
-        if v["price"] < 0:
+        if not math.isfinite(v["price"]) or v["price"] < 0:
             raise ValueError
     except ValueError:
         v["price"] = 0
@@ -480,7 +480,7 @@ async def settings_save(request: Request, db: Session = Depends(get_db)):
                        ("free_from", "Безкоштовна доставка від")):
         try:
             nums[key] = float(str(form.get(key) or "0").replace(",", "."))
-            if nums[key] < 0:
+            if not math.isfinite(nums[key]) or nums[key] < 0:
                 raise ValueError
         except ValueError:
             nums[key] = 0

@@ -8,7 +8,7 @@ def get_cart(request: Request) -> dict[int, int]:
             i, q = int(k), int(v)
         except (TypeError, ValueError):
             continue
-        if 0 < q <= 99:
+        if i > 0 and 0 < q <= 99:
             out[i] = q
     return out
 

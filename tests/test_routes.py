@@ -48,6 +48,17 @@ def csrf(client, path="/"):
     assert match is not None, f"No CSRF input at {path}"
     return match.group(1)
 
+@pytest.fixture(autouse=True)
+def clean_state(webapp):
+    """Кожен тест починає як новий відвідувач: без cookie, із порожніми лімітерами й свіжими налаштуваннями."""
+    from app import routes_admin, routes_public, settings
+    webapp[0].cookies.clear()
+    for limiter in (routes_public.checkout_limiter, routes_public.find_limiter, routes_admin.login_limiter):
+        limiter.hits.clear()
+    settings.invalidate()
+    yield
+
+
 def test_public_pages(client):
     for path in ("/", "/cart", "/find-order", "/about", "/privacy", "/delivery", "/allergens", "/robots.txt"):
         assert client.get(path).status_code == 200, path
@@ -82,3 +93,122 @@ def test_order_lookup_bad_data(client):
 def test_robots(client):
     text = client.get("/robots.txt").text
     assert "Disallow: /admin" in text
+
+
+# ---------- повний шлях замовлення ----------
+ORDER_FORM = {"name": "Іван", "phone": "+380501234567", "payment": "cash", "comment": "",
+              "accept_terms": "on", "accept_privacy": "on"}
+
+
+def seed_dish(db, name="Тестовий рол", price=100.0, published=True):
+    from app.models import Category, Dish
+    with db.SessionLocal() as s:
+        cat = s.scalar(select(Category).where(Category.name == "Тест")) or Category(name="Тест")
+        dish = Dish(category=cat, name=name, price=price, published=published)
+        s.add(dish)
+        s.commit()
+        return dish.id
+
+
+def last_order(db):
+    from app.models import Order
+    with db.SessionLocal() as s:
+        return s.scalars(select(Order).order_by(Order.id.desc())).first()
+
+
+def count_orders(db):
+    from app.models import Order
+    with db.SessionLocal() as s:
+        return len(s.scalars(select(Order)).all())
+
+
+def add_to_cart(client, dish_id):
+    token = csrf(client, "/")
+    assert client.post(f"/cart/{dish_id}/add", data={"csrf": token, "next": "/"}).status_code == 303
+
+
+def place_order(client, drop=(), **overrides):
+    token = csrf(client, "/cart")
+    data = {**ORDER_FORM, "csrf": token, **overrides}
+    for key in drop:
+        data.pop(key, None)
+    return client.post("/checkout", data=data)
+
+
+def test_pickup_order_flow(webapp):
+    client, db = webapp
+    dish_id = seed_dish(db, price=100.0)
+    add_to_cart(client, dish_id)
+    page = client.get("/checkout?mode=pickup")
+    assert page.status_code == 200 and 'name="address"' not in page.text
+    resp = place_order(client, fulfillment="pickup", address="має ігноруватися")
+    assert resp.status_code == 303 and resp.headers["location"].startswith("/order/")
+    assert client.get(resp.headers["location"]).status_code == 200
+    order = last_order(db)
+    assert (order.fulfillment, order.address, order.delivery, order.total) == ("pickup", "", 0, 100.0)
+    assert "Кошик порожній" in client.get("/cart").text
+
+
+def test_delivery_requires_address(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    assert place_order(client, fulfillment="delivery", address="").status_code == 422
+    assert count_orders(db) == before
+
+
+@pytest.mark.parametrize("missing", ["accept_terms", "accept_privacy"])
+def test_consent_is_required(webapp, missing):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    assert place_order(client, drop=(missing,), fulfillment="pickup").status_code == 422
+    assert count_orders(db) == before
+
+
+def test_unavailable_payment_is_rejected(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    assert place_order(client, fulfillment="pickup", payment="online").status_code == 422
+    assert count_orders(db) == before
+
+
+def test_unpublished_dish_cannot_be_added(webapp):
+    client, db = webapp
+    hidden = seed_dish(db, name="Прихована", published=False)
+    add_to_cart(client, seed_dish(db, name="Видима"))  # щоб на сторінці були форми з CSRF
+    token = csrf(client, "/")
+    client.post(f"/cart/{hidden}/add", data={"csrf": token, "next": "/"})
+    assert "Прихована" not in client.get("/cart").text
+
+
+def test_closed_restaurant_blocks_checkout(webapp):
+    import json
+    from app import settings
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    with db.SessionLocal() as s:
+        settings.save(s, {"hours": json.dumps({str(d): None for d in range(7)})})
+    try:
+        resp = place_order(client, fulfillment="pickup")
+        assert resp.status_code == 422 and "зачинені" in resp.text
+        assert count_orders(db) == before
+    finally:
+        with db.SessionLocal() as s:
+            settings.save(s, {"hours": "{}"})
+
+
+def test_order_lookup_by_number_and_phone(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    assert place_order(client, fulfillment="pickup").status_code == 303
+    order = last_order(db)
+    client.cookies.clear()  # «інший пристрій»: списку замовлень уже немає
+    token = csrf(client, "/find-order")
+    wrong = client.post("/find-order", data={"csrf": token, "number": str(order.id), "phone": "0509999999"})
+    assert wrong.status_code == 422
+    right = client.post("/find-order", data={"csrf": token, "number": str(order.id), "phone": "050 123 45 67"})
+    assert right.status_code == 303 and right.headers["location"] == f"/order/{order.token}"
+    assert f"№{order.id}" in client.get("/orders").text
