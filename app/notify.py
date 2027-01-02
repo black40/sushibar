@@ -13,6 +13,7 @@ def notify(text: str):
         return
     data = urllib.parse.urlencode({"chat_id": config.TELEGRAM_CHAT, "text": text}).encode()
     try:
-        urllib.request.urlopen(f"https://api.telegram.org/bot{config.TELEGRAM_TOKEN}/sendMessage", data, timeout=5)
-    except Exception:
-        log.exception("Telegram notify failed")
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{config.TELEGRAM_TOKEN}/sendMessage", data, timeout=5):
+            pass
+    except Exception as e:  # у журнал лише тип помилки: повний текст чи traceback можуть містити адресу з токеном
+        log.error("Telegram notify failed: %s %s", type(e).__name__, getattr(e, "code", ""))

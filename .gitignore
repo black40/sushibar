@@ -1,7 +1,15 @@
 .venv/
 __pycache__/
+*.pyc
 sushi.db*
 .env
+.env.*
+!.env.example
 backups/
 logs/
 *.zip
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
