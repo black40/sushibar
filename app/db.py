@@ -37,6 +37,9 @@ def migrate():
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'new'")
         if "payment" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN payment VARCHAR(20) NOT NULL DEFAULT 'cash'")
+        if "idempotency_key" not in cols:
+            conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN idempotency_key VARCHAR(40)")
+            conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_orders_idempotency_key ON orders(idempotency_key)")
         if "fulfillment" not in cols:
             conn.exec_driver_sql("ALTER TABLE orders ADD COLUMN fulfillment VARCHAR(10) NOT NULL DEFAULT 'delivery'")
         if "delivery" not in cols:

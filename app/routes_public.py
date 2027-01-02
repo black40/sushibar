@@ -1,9 +1,11 @@
 import logging
 import re
+import secrets
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from . import config, settings
@@ -99,7 +101,7 @@ async def cart_action(dish_id: int, action: str, request: Request, db: Session =
     cart = get_cart(request)
     if action == "add":
         d = db.get(Dish, dish_id)
-        if d and d.published:
+        if d and d.published and (dish_id in cart or len(cart) < 40):  # cookie обмежене, тож позицій не більше 40
             cart[dish_id] = min(cart.get(dish_id, 0) + 1, 99)
     elif action == "inc" and dish_id in cart:
         cart[dish_id] = min(cart[dish_id] + 1, 99)
@@ -120,7 +122,8 @@ def checkout_page(request: Request, db: Session = Depends(get_db), mode: str = "
     p = pricing(request, db, mode)
     if not p["lines"]:
         return RedirectResponse("/cart", 303)
-    return render(request, "checkout.html", **p, v={}, errors={}, payments=PAYMENTS, payment=DEFAULT_PAYMENT)
+    return render(request, "checkout.html", **p, v={}, errors={}, payments=PAYMENTS, payment=DEFAULT_PAYMENT,
+                  order_key=secrets.token_urlsafe(16))
 
 
 @router.post("/checkout")
@@ -129,6 +132,11 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     form = await csrf_form(request)
     if form.get("website"):  # приманка для ботів: людина це поле не бачить
         return RedirectResponse("/thanks", 303)
+    order_key = str(form.get("order_key") or "")[:40]
+    if order_key:  # повторна відправка тієї самої форми не створює друге замовлення
+        existing = db.scalar(select(Order).where(Order.idempotency_key == order_key))
+        if existing and existing.token in request.session.get("orders", []):
+            return RedirectResponse(f"/order/{existing.token}", 303)
     fulfillment = "pickup" if form.get("fulfillment") == "pickup" else "delivery"
     p = pricing(request, db, fulfillment)
     if not p["lines"]:
@@ -137,7 +145,7 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
     errors = {}
     if not 2 <= len(v["name"]) <= 120:
         errors["name"] = "Вкажіть ім'я (від 2 символів)."
-    if not PHONE_RE.match(v["phone"]):
+    if not PHONE_RE.match(v["phone"]) or not 10 <= len(norm_phone(v["phone"])) <= 15:
         errors["phone"] = "Вкажіть телефон, наприклад +380 50 123 45 67."
     if fulfillment == "pickup":
         v["address"] = ""
@@ -154,11 +162,16 @@ async def checkout(request: Request, background: BackgroundTasks, db: Session = 
         errors["accept_privacy"] = "Для оформлення замовлення потрібна згода на обробку персональних даних."
     if errors or p["blocker"]:  # блокування перевіряємо й тут: форму могли відкрити до закриття
         return render(request, "checkout.html", 422, **p, v=v, errors=errors, payments=PAYMENTS,
-                      payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT)
-    order = Order(**v, total=p["total"], delivery=p["fee"], payment=payment, fulfillment=fulfillment,
+                      payment=payment if payment in PAYMENTS else DEFAULT_PAYMENT,
+                      order_key=order_key or secrets.token_urlsafe(16))
+    order = Order(**v, total=p["total"], delivery=p["fee"], payment=payment, fulfillment=fulfillment, idempotency_key=order_key or None,
                   items=[OrderItem(dish_name=d.name, price=d.price, qty=q) for d, q in p["lines"]])
     db.add(order)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Це замовлення вже оформлюється. Оновіть сторінку.")
     log.info("order created id=%s total=%g positions=%d", order.id, p["total"], len(p["lines"]))
     save_cart(request, {})
     request.session["orders"] = ([order.token] + request.session.get("orders", []))[:10]

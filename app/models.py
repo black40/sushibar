@@ -5,6 +5,7 @@ from sqlalchemy import ForeignKey, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+from .timeutil import local_now
 
 
 class Category(Base):
@@ -37,7 +38,7 @@ class Dish(Base):
 class Order(Base):
     __tablename__ = "orders"
     id: Mapped[int] = mapped_column(primary_key=True)
-    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    created_at: Mapped[datetime] = mapped_column(default=local_now)
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(40))
     address: Mapped[str] = mapped_column(Text)
@@ -49,6 +50,7 @@ class Order(Base):
     fulfillment: Mapped[str] = mapped_column(String(10), default="delivery")  # delivery | pickup
     token: Mapped[str] = mapped_column(String(32), unique=True, index=True,
                                        default=lambda: secrets.token_urlsafe(16))
+    idempotency_key: Mapped[str | None] = mapped_column(String(40), unique=True, index=True)  # проти дублів при повторному POST
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
 

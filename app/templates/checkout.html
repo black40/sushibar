@@ -15,11 +15,12 @@
 <form method="post" action="/checkout" class="col-lg-6">
   <input type="hidden" name="csrf" value="{{ csrf(request) }}">
   <input type="hidden" name="fulfillment" value="{{ mode }}">
+  <input type="hidden" name="order_key" value="{{ order_key }}">
   <div class="d-none"><label>Не заповнюйте<input name="website" tabindex="-1" autocomplete="off"></label></div>
   {% set fields = [("name", "Ім'я", "name"), ("phone", "Телефон", "tel")] + ([("address", "Адреса доставки", "street-address")] if mode != "pickup" else []) %}
   {% for f, label, ac in fields %}
   <div class="mb-3"><label class="form-label" for="{{ f }}">{{ label }}</label>
-    <input class="form-control{% if errors.get(f) %} is-invalid{% endif %}" id="{{ f }}" name="{{ f }}" value="{{ v.get(f, '') }}" autocomplete="{{ ac }}" required>
+    <input type="{{ 'tel' if f == 'phone' else 'text' }}" class="form-control{% if errors.get(f) %} is-invalid{% endif %}" id="{{ f }}" name="{{ f }}" value="{{ v.get(f, '') }}" autocomplete="{{ ac }}" required>
     {% if errors.get(f) %}<div class="invalid-feedback">{{ errors[f] }}</div>{% endif %}</div>
   {% endfor %}
   <fieldset class="mb-3">
