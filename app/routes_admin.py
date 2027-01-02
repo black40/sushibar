@@ -3,6 +3,7 @@ import json
 import logging
 import math
 import re
+import time
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -52,7 +53,7 @@ def sniff(data: bytes) -> str | None:
 async def read_photo(f, max_side: int = 1000):
     if not isinstance(f, UploadFile) or not f.filename:
         return None
-    data = await f.read()
+    data = await f.read(MAX_PHOTO + 1)  # зайвого не читаємо в пам'ять
     if len(data) > MAX_PHOTO:
         raise ValueError(f"Файл «{f.filename}» більший за 5 МБ")
     if not sniff(data):
@@ -113,6 +114,7 @@ async def login(request: Request):
     if hmac.compare_digest(str(form.get("password") or "").encode(), config.ADMIN_PASSWORD.encode()):
         request.session.clear()
         request.session["admin"] = True
+        request.session["admin_at"] = int(time.time())
         log.info("admin login ok ip=%s", client_ip(request))
         return RedirectResponse("/admin", 303)
     log.warning("admin login failed ip=%s", client_ip(request))
@@ -396,7 +398,7 @@ def clients_page(request: Request, db: Session = Depends(get_db), q: str = "", s
 
     clients: dict[str, dict] = {}
     rows = db.execute(select(Order.name, Order.phone, Order.total, Order.created_at)
-                      .where(Order.status != "cancelled").order_by(Order.id))
+                      .where(Order.status != "cancelled", Order.phone != "").order_by(Order.id))
     for r in rows:  # від старих до нових: ім'я й телефон беремо з останнього замовлення
         key = norm_phone(r.phone)
         cl = clients.setdefault(key, {"key": key, "orders": 0, "total": 0.0})

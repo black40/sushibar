@@ -18,6 +18,8 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, https_only=c
 CSP = ("default-src 'self'; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; "
        "form-action 'self'; base-uri 'self'; frame-ancestors 'none'")
 
+PRIVATE_PREFIXES = ("/admin", "/cart", "/checkout", "/order", "/find-order", "/thanks")  # «/order» охоплює й «/orders»
+
 
 @app.middleware("http")
 async def security_headers(request, call_next):
@@ -26,6 +28,8 @@ async def security_headers(request, call_next):
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Referrer-Policy": "same-origin", "Content-Security-Policy": CSP,
     })
+    if request.url.path.startswith(PRIVATE_PREFIXES):
+        resp.headers["Cache-Control"] = "no-store"  # сторінки з особистими даними не кешуємо
     if config.HTTPS_ONLY:
         resp.headers["Strict-Transport-Security"] = "max-age=31536000"
     return resp

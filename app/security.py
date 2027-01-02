@@ -5,6 +5,8 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
+from . import config
+
 log = logging.getLogger("sushibar")
 
 
@@ -26,7 +28,9 @@ async def csrf_form(request: Request):
 
 
 def require_admin(request: Request):
-    if not request.session.get("admin"):
+    started = request.session.get("admin_at", 0)
+    if not request.session.get("admin") or time.time() - started > config.ADMIN_SESSION_HOURS * 3600:
+        request.session.pop("admin", None)
         raise HTTPException(303, headers={"Location": "/admin/login"})
 
 
