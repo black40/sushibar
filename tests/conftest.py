@@ -17,6 +17,8 @@ os.environ.update(
     TELEGRAM_BOT_TOKEN="",
     TELEGRAM_CHAT_ID="",
     TIMEZONE="Europe/Kyiv",
+    ADMIN_SESSION_HOURS="12",
+    LOG_TO_FILE="0",
 )
 
 @pytest.fixture

@@ -112,7 +112,8 @@ async def login(request: Request):
     login_limiter.check(client_ip(request))
     form = await csrf_form(request)
     if hmac.compare_digest(str(form.get("password") or "").encode(), config.ADMIN_PASSWORD.encode()):
-        request.session.clear()
+        # сесію не очищаємо: вона лишається підписаним cookie без серверного ідентифікатора, тож підміняти нічого,
+        # а кошик і CSRF-токен відкритих вкладок лишаються робочими
         request.session["admin"] = True
         request.session["admin_at"] = int(time.time())
         log.info("admin login ok ip=%s", client_ip(request))
@@ -125,7 +126,8 @@ async def login(request: Request):
 @router.post("/logout")
 async def logout(request: Request):
     await csrf_form(request)
-    request.session.clear()
+    request.session.pop("admin", None)
+    request.session.pop("admin_at", None)
     return RedirectResponse("/", 303)
 
 

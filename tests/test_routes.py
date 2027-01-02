@@ -128,7 +128,7 @@ def add_to_cart(client, dish_id):
 
 
 def place_order(client, drop=(), **overrides):
-    token = csrf(client, "/cart")
+    token = csrf(client, "/find-order")  # ця сторінка завжди містить CSRF-токен, навіть при порожньому кошику
     data = {**ORDER_FORM, "csrf": token, **overrides}
     for key in drop:
         data.pop(key, None)
@@ -212,3 +212,39 @@ def test_order_lookup_by_number_and_phone(webapp):
     right = client.post("/find-order", data={"csrf": token, "number": str(order.id), "phone": "050 123 45 67"})
     assert right.status_code == 303 and right.headers["location"] == f"/order/{order.token}"
     assert f"№{order.id}" in client.get("/orders").text
+
+
+def test_duplicate_submit_creates_one_order(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    first = place_order(client, fulfillment="pickup", order_key="dup-key-1")
+    second = place_order(client, fulfillment="pickup", order_key="dup-key-1")  # повторна відправка тієї самої форми
+    assert first.status_code == 303 and second.status_code == 303
+    assert first.headers["location"] == second.headers["location"]
+    assert count_orders(db) == before + 1
+
+
+def test_short_phone_is_rejected(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    before = count_orders(db)
+    assert place_order(client, fulfillment="pickup", phone="123456").status_code == 422
+    assert count_orders(db) == before
+
+
+def test_private_pages_are_not_cached(client):
+    for path in ("/find-order", "/cart", "/admin/login"):
+        assert client.get(path).headers.get("cache-control") == "no-store", path
+    assert "no-store" not in client.get("/").headers.get("cache-control", "")
+
+
+def test_admin_login_keeps_cart_and_csrf_token(webapp):
+    client, db = webapp
+    add_to_cart(client, seed_dish(db))
+    token_before = csrf(client, "/cart")
+    assert csrf(client, "/admin/login") == token_before
+    resp = client.post("/admin/login", data={"csrf": token_before, "password": "test-admin-password"})
+    assert resp.status_code == 303
+    assert csrf(client, "/cart") == token_before  # сторінки, відкриті до входу, лишаються робочими
+    assert "Страви:" in client.get("/cart").text  # кошик не загубився
