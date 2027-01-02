@@ -5,7 +5,7 @@ export
 HOST ?= 127.0.0.1
 PORT ?= 8000
 
-.PHONY: help install check-env run prod secret backup optimize test clean
+.PHONY: help install check-env run prod secret backup optimize purge test clean
 
 help: ## Показати список команд
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
@@ -32,6 +32,9 @@ backup: ## Зробити копію бази в backups/
 
 optimize: ## Стиснути вже завантажені фото (спершу make backup)
 	uv run python -m scripts.optimize_photos
+
+purge: ## Знеособити замовлення, старші за RETENTION_YEARS (ARGS=--dry-run лише показує)
+	uv run python -m scripts.purge_orders $(ARGS)
 
 test: ## Запустити тести (на тимчасовій базі, не чіпає sushi.db)
 	uv run pytest -q
